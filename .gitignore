@@ -25,3 +25,4 @@ frontend/playwright-report/
 credentials*.json
 token*.json
 backup-settings.json
+sincronizacion_drive/
