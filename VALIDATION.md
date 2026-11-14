@@ -1,0 +1,110 @@
+# Validación del MVP v0.1
+
+## Retirada de copias desde la ficha · 14 de noviembre de 2026
+
+- Acciones en la ficha de Mi colección para retirar una cantidad por registro físico o todas las impresiones de la carta. Confirmación centrada con atributos y cantidades; reservas afectadas requieren aceptación explícita y se conservan como conflictos revisables. No se ofrece edición del inventario desde las fichas del editor de mazos o Wants.
+- POST /api/inventory/removals con UUID idempotente, validación estricta y fingerprint del stock revisado. Backup consistente antes de escribir, historial de retirada, actualización de Wants y descontado prioritario de cantidades manuales pendientes. Se mantienen registros a cero, metadatos y referencias. Las previsualizaciones CSV anteriores quedan invalidadas por cambios de stock.
+- Gestión compartida del bloqueo de scroll para diálogos anidados; probado Escape para cancelar solo la confirmación y restauración del desplazamiento al cerrar ambas ventanas. La colección vuelve a una página válida cuando se retira la última carta de su página.
+- **89 pruebas de backend**, **16 de interfaz** y **14 recorridos Chromium** superados, más repetición específica de la retirada en la última página tras ese ajuste. Ruff y build correctos. Comprobadas retirada parcial/completa, reintentos, límites, rechazo de otro registro, stock concurrente, referencias de reservas, Wants y protección manual posterior.
+
+## Wants · listas de compra · 14 de noviembre de 2026
+
+- Biblioteca /wants y detalle /wants/:id accesibles desde el menú, con estética arcana y adaptación móvil. Listas independientes con nombre/notas, búsqueda de impresiones locales o consulta externa explícita, acabado, cantidades, edición, retirada, duplicación y eliminación con confirmación.
+- Una lista automática por mazo con faltantes reales, agregados por carta entre comandante/principal/sideboard y descontando el inventario poseído. Excluye básicas, maybeboard y compras adicionales de cartas que ya se poseen aunque estén reservadas. Se sincroniza con guardado/importación/duplicación/restauración del mazo, altas físicas e importaciones ManaBox; se revisan mazos existentes al arrancar. Vaciarse mantiene el enlace; archivar oculta la lista y eliminar el mazo elimina solo su lista vinculada. Las copias independientes permanecen.
+- Precios unitarios y por cantidad en EUR de la impresión/acabado, totales con Decimal, cero válido y precios desconocidos explícitos. Subtotal parcial cuando corresponda. Refresco explícito de impresiones en lotes de hasta 75; fallos mantienen los datos anteriores. Abrir listas no consulta Scryfall ni modifica inventario.
+- Alembic `0006`, integridad referencial, unicidad de vínculo a mazo, cantidades/acabados validados, revisiones y bloqueo compartido de escrituras. API nueva documentada en README y flujos completos en WANTS.md.
+- **84 pruebas de backend**, **16 de interfaz** y **13 recorridos Chromium** superados; Ruff y build correctos. Los recorridos nuevos verifican creación, cantidades/precios, desconocidos, renombrado, copia, confirmación de borrado, enlace desde el mazo, exclusión de básicas/maybeboard, desaparición de faltantes al adquirir por CSV, cascada al eliminar el mazo y ausencia de desbordamiento móvil. Capturas Wants revisadas visualmente.
+
+## Completitud sin faltantes de básicas · 14 de noviembre de 2026
+
+- Las básicas se excluyen de faltantes, coste pendiente y porcentaje de completitud. Si todas las cartas no básicas de las zonas de juego están poseídas, el mazo figura «Completo · 100%», aunque las básicas no tengan stock. Maybeboard no interviene y las listas vacías no se consideran completas. Las tierras no básicas siguen bloqueando la completitud.
+- Se mantienen las cantidades reales poseídas y el recuento separado de básicas sin stock. No se crean copias ni reservas, no se cambia automáticamente el estado Montado y las comprobaciones de legalidad continúan independientes de la disponibilidad.
+- **75 pruebas de backend** y **16 de interfaz** superadas; dos recorridos Chromium verifican el nuevo indicador en editor/biblioteca y el flujo de asignación/análisis/exportación. Ruff y build correctos. Sin migraciones ni escrituras de inventario para este ajuste.
+
+## Búsqueda de básicas en español · 14 de noviembre de 2026
+
+- Añadidos alias españoles de básicas y nevadas, con normalización de acentos y prefijos en local y traducción de nombres completos para búsquedas externas explícitas.
+- Se conservan los filtros de identidad, legalidad, atributos y zona. Probado que Bosque no aparece con comandante azul/rojo y que las tierras no aparecen al escoger comandante. **73 pruebas de backend superadas**, Ruff correcto.
+
+## Protección de altas manuales al importar ManaBox · 14 de noviembre de 2026
+
+- Cantidad manual pendiente por registro físico, separada de su cantidad total. Las importaciones completas y parciales conservan esta parte cuando el registro está ausente del CSV; en registros mixtos retiran solo la parte previamente importada. Si el mismo registro figura en el CSV, toman exactamente su cantidad y absorben las altas pendientes, sin sumarlas otra vez ni recuperarlas en importaciones posteriores.
+- Coincidencia exacta por impresión, idioma, condición, acabado y carpeta. La previsualización y sus diferencias incluyen las cantidades conservadas. Se invalida cualquier previsualización de la política anterior y el fingerprint considera también la procedencia manual. Las carpetas ajenas al alcance parcial no cambian.
+- Alembic `0005` recupera las cantidades manuales ya existentes desde el historial confirmado y las importaciones posteriores por alcance, sin modificar cantidades físicas ni revivir registros retirados antes de esta mejora. Las reservas mantienen los mismos IDs; probado un mazo montado cuyas copias manuales sobreviven a la reimportación.
+- **71 pruebas de backend**, **16 de interfaz** y **11 recorridos Chromium** superados; Ruff y build correctos. La comprobación de navegador añade copias, importa un CSV que las omite, verifica el aviso y confirma que siguen contándose. La limpieza de fixtures usa primero una importación coincidente y luego la retirada, respetando la misma política que producción.
+
+## Filtros, impresiones preferidas y referencias a mazos · 14 de noviembre de 2026
+
+- Fuerza/resistencia numéricas en colección y editor, incluidos negativos y comprobación de una misma cara de criatura en cartas de dos caras. Los valores variables no se convierten a cero. Tratamientos por impresión: borderless, extended art, showcase, full art, marco retro y numeradas; se combinan con atributos de la misma copia.
+- Preferencia de impresión poseída por carta, persistida mediante Alembic `0004`. Compartida por colección y favoritas/carrusel. Verificados rechazo de otra carta, conservación tras reimportación, alternativa cuando se retira del stock y recuperación al volver, y restablecimiento automático.
+- Ficha con pestaña Mazos, enlaces, zonas, cantidades virtuales, reservas reales y estado de archivo. Sin confundir pertenencia a una lista con asignación física.
+- Básicas, incluidas nevadas, disponibles virtualmente desde metadatos locales incluso con cero inventario y filtro «Solo disponibles». Las no básicas no reciben esta excepción. Cantidad editable directamente; probadas 40 copias sin aumentar el inventario ni permitir marcar montado sin asignaciones. El análisis conserva las necesidades físicas.
+- Eliminado «El Santuario» de la esquina de Inicio. La paginación de colección vuelve al principio de la ventana. Manual ampliado con persistencia SQLite y semántica de sustitución completa/parcial de las altas manuales.
+- **64 pruebas de backend**, **16 de interfaz** y **11 recorridos Chromium** superados; build y Ruff correctos. Los recorridos nuevos verifican preferencia tras recarga, imagen del carrusel, enlaces a mazos, filtros de criaturas/tratamiento, desplazamiento y cantidades de básicas sin stock. Ficha revisada visualmente tras situar la preferencia junto al nombre.
+- Los datos de prueba permanecen separados.
+
+## Correcciones del editor y altas físicas · 14 de noviembre de 2026
+
+- Ventanas nativas centradas mediante posición fija, inset y márgenes automáticos. Chromium comprueba el centro horizontal/vertical y anchura máxima en creación y asignación; comprobada también el alta desde colección.
+- Editor con barra lateral oculta, acciones junto al nombre en escritorio, controles de filtros mayores y más altura útil. Se restaura la navegación al salir. Excluidas ventanas y previsualización flotante de las reglas de anchura del contenido. Corregida la superposición de la imagen sobre los controles de cantidad en las pilas.
+- Commander guiado en backend: elegibilidad inicial, permiso explícito para comandantes no criatura, parejas compatibles y posterior identidad/legales obligatorios. Probadas identidad incolora, exclusión de colores ajenos y prohibidas, y Partner de colores distintos. El navegador comprueba elección inicial, cambio automático a principal, filtros fijados y conservación del líder.
+- Alta física separada en «Mi colección»: selección de impresión, cantidad/idioma/acabado/estado/carpeta, búsqueda local o Scryfall explícito con caché, rechazo de impresiones digitales y acabados inexistentes. Operación transaccional e idempotente, backup previo e historial. No crea mazos ni reservas; invalida previsualizaciones CSV anteriores al cambio. La interfaz explica el reemplazo posterior por una importación completa de ManaBox.
+- **59 pruebas de backend**, **16 de interfaz** y **9 recorridos de navegador** superados; Ruff y build correctos.
+- Integridad SQLite correcta.
+
+## Mis mazos · 14 de noviembre de 2026
+
+- Biblioteca y asistente para ocho formatos; editor horizontal con pilas, separador de altura y desplazamiento independiente, y editor vertical compacto. Se conserva el tema arcano de The Hedron, las preferencias y la búsqueda al alternar vistas.
+- Listas virtuales independientes del inventario; reservas por registro físico, control transaccional de cantidades, reservas parciales y acción explícita para marcar montado. Duplicar no reserva copias. Archivar avisa y libera reservas.
+- Reimportaciones ManaBox conservan identificadores; las copias retiradas permanecen como registros históricos de cantidad cero. Las reservas afectadas se conservan y producen conflicto visible. Probada retirada y posterior reposición sin perder la referencia física.
+- Reglas de construcción y legalidad en backend, con maybeboard excluido, excepciones de copias basadas en Oracle, múltiples comandantes compatibles y advertencias para casos no determinados. Curva, media/mediana ponderadas, tipos, identidad y costes orientativos con precios desconocidos explícitos. El alcance y las limitaciones se documentan en `DECKS.md`.
+- Importación con resolución local/externa, errores y ambigüedades que bloquean confirmación; exportación genérica y estilo Arena. Autoguardado con cola y revisiones, deshacer/rehacer e instantáneas manuales. Se comprobó específicamente el borrado de mazos importados junto con sus previsualizaciones para respetar las claves foráneas.
+- **54 pruebas de backend**, **16 de interfaz** y **7 recorridos Chromium** superados. Los recorridos cubren además creación/importación, bloqueo de cantidades inválidas, zonas, cambio de vista conservando búsqueda, teclado del separador, cantidades, deshacer/rehacer, asignación, exportación, duplicación, borrado y ausencia de desbordamiento móvil. Ruff y build de producción correctos. Capturas revisadas en `frontend/test-results/`; las imágenes externas pueden mostrar el marcador de fallo si el CDN no responde.
+- Es una medida local individual; no incluye renderizado, red HTTP ni descarga de imágenes. La búsqueda obtiene los IDs coincidentes en una consulta, sin recorrer ni cargar todas las páginas de imágenes.
+
+Manual: [DECKS.md](DECKS.md).
+
+## Órbita continua y filtros derechos · 14 de noviembre de 2026
+
+- Carrusel sustituido por una órbita continua calculada con requestAnimationFrame: todas las cartas permanecen montadas y se mueven suavemente; no hay intervalos por carta, saltos al cerrar la vuelta ni pausa al pasar el ratón. Se actualizan transformaciones directamente sin renderizar React en cada fotograma. Pausa explícita, suspensión al abrir ficha/ocultar pestaña y movimiento reducido con reanudación voluntaria.
+- Máximo de 12 nuevas favoritas en el backend, con mensaje claro al alcanzar el límite, operaciones idempotentes y posibilidad de quitar una para elegir otra. Las favoritas existentes no se borran.
+- Cabecera simplificada: se quitan enlace superior derecho y los dos textos solicitados; el hedrón animado aparece siempre. Lema cambiado a «Un archivo entre planos».
+- Filtros movidos a la derecha. Altura ajustada al espacio de ventana mediante medición al desplazar/redimensionar; encabezado fijo y área desplazable propia que permite acceder al último control. En móvil, cajón derecho con fondo, Escape, cierre y gestión de foco. Los resultados anteriores se conservan mientras llega una consulta para evitar saltos de altura al filtrar desde una posición desplazada.
+- Pruebas: 40 de backend, 14 de interfaz y cuatro recorridos de navegador. La órbita se comprueba en ocho fotogramas sucesivos mientras el ratón está encima; los filtros se verifican tras bajar 800 px y hasta el último selector, en escritorio y móvil. Build de producción correcto. Las pruebas de navegador validan las URLs de imágenes guardadas sin depender de la disponibilidad puntual del CDN externo.
+
+## The Hedron · Rediseño y favoritas · 14 de noviembre de 2026
+
+- Marca y favicon nuevos: hedrón octaédrico con runas en SVG, dibujado para la aplicación. Tema arcano con piedra oscura, oro envejecido, luz violeta y tipografía serif, sin fuentes remotas.
+- Portada sin métricas: carrusel de favoritas con levitación y giro suave, navegación, pausa, movimiento reducido y acceso directo a la colección. Estado vacío sin cartas inventadas. Las pruebas de cinco cartas utilizan una respuesta interceptada claramente identificada como fixture; no alteran preferencias personales.
+- Preferencias persistentes por Oracle ID, independientes de importaciones y metadatos. Estrella en cuadrícula y modal, filtro de favoritas y endpoints idempotentes. Migración Alembic `0002`.
+- Cada impresión distinta aparece una vez en la pila de la ficha; seleccionar su borde o una fila de copias la lleva al frente. Comprobado en navegador que la imagen no invade el panel de información.
+- El filtro predeterminado de colores pasa a Exacta. Las incoloras se incluyen expresamente en Cualquiera o por las reglas del modo Commander, que ahora se identifica y explica en la interfaz.
+- 39 pruebas de backend y 13 de componentes superadas. Tres recorridos Chromium verifican importación, selección de impresiones, guardado de favoritas, portada, navegación, pausa y ausencia de desbordamiento en escritorio/móvil. Build de producción correcto y Ruff sin incidencias.
+- No se han marcado favoritas automáticamente ni cambiado sus cantidades durante el rediseño.
+
+## Mejora de importaciones grandes · 14 de noviembre de 2026
+
+- 35 pruebas de backend, 7 pruebas de componentes y 2 recorridos de navegador superados tras introducir resolución por lotes y modo de caché local. Build de producción correcto. Un intento de navegador falló al cargar una imagen externa; la repetición completa pasó.
+- No se enviaron cantidades, carpetas ni precios personales a Scryfall.
+- Son tiempos del endpoint local medidos en este equipo, sin incluir la selección del archivo ni el renderizado del navegador.
+- No se confirmó ninguna de estas importaciones: el inventario permaneció con cero copias.
+- Pruebas específicas: límites 75/75/2, deduplicación, respuesta desordenada, IDs no encontrados, caché sin red, fallo que detiene lotes pendientes y conservación de los lotes ya guardados.
+
+Verificado el 13 de noviembre de 2026, en Windows con Python 3.12 y Node 24.
+
+- `python -m pytest -q`: **30 pruebas superadas**. Incluyen importación, reemplazo completo/parcial, idempotencia, backups, conflictos, agrupación, filtros, precios ausentes, ambas caras, fallos y actualización de Scryfall, migraciones y bloqueo entre procesos.
+- `npm test`: **6 pruebas superadas** de componentes e interacciones.
+- `npm run test:e2e`: **2 recorridos superados** en Chromium. Importación confirmada de dos impresiones reales de Sol Ring, cuatro copias agrupadas, imágenes, modal, legalidades, búsqueda, filtros conservados tras recarga y reimportación sin duplicación. Revisión de Inicio, Importar y Ajustes en escritorio y móvil, sin desbordamiento horizontal.
+- `npm run build`: TypeScript y compilación de producción correctos.
+- `ruff check backend`: sin incidencias.
+- Instalador `install.ps1`: ejecutado correctamente, incluyendo preparación de pip, dependencias fijadas y build.
+- Auditoría npm tras actualizar herramientas: **0 vulnerabilidades**.
+- API oficial de Scryfall: solicitudes reales correctas, sin scraping.
+- Los datos de prueba permanecen separados en `data/e2e` y `data/tests`.
+- Migraciones comprobadas desde una base nueva y tras reabrirla. La base de integración se reutilizó entre reinicios conservando sus copias.
+
+Se revisaron las capturas de las pantallas principales y se corrigió el panel de filtros en móvil. Las capturas reproducibles quedan en `frontend/test-results/` después de ejecutar Playwright.
+
+La compatibilidad se comprobó con fixtures y un CSV de prueba con impresiones verificadas en Scryfall. Las imágenes dependen de conexión o caché del navegador; los metadatos e inventario se consultan en SQLite.
+
+El entorno aislado impedía crear los sockets locales necesarios para asyncio en Windows; las pruebas del backend y Chromium se ejecutaron con esos permisos habilitados. Hay un aviso de deprecación de Starlette TestClient sobre httpx que no afecta al resultado de las pruebas.

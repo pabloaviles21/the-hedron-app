@@ -1,0 +1,355 @@
+.want-library-toolbar {
+  display: flex;
+  gap: 28px;
+  align-items: end;
+  margin-bottom: 28px;
+}
+.want-library-toolbar > label {
+  min-width: 220px;
+  margin: 0;
+}
+.want-library-toolbar p {
+  font-size: 13px;
+  color: #aa97b4;
+  max-width: 650px;
+}
+.want-library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 24px;
+}
+.want-tile {
+  display: block;
+  border: 1px solid #95734255;
+  border-radius: 10px;
+  padding: 22px;
+  background:
+    radial-gradient(ellipse at 50% 0, #62426b25, transparent 70%), #1b1522;
+  box-shadow: 0 15px 40px #0002;
+  transition:
+    transform 0.2s,
+    border-color 0.2s;
+}
+.want-tile:hover {
+  transform: translateY(-4px);
+  border-color: #bd9b66;
+}
+.want-tile-art {
+  height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  color: #b1956555;
+}
+.want-tile-art > div {
+  width: 88px;
+  flex: 0 0 88px;
+  margin-left: -15px;
+  box-shadow: 0 5px 15px #0006;
+  border-radius: 7px;
+}
+.want-tile-art > div:first-child {
+  margin-left: 0;
+}
+.want-source {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: #bc9b65;
+}
+.want-tile h2 {
+  font:
+    25px Georgia,
+    serif;
+  color: #e7d4b1;
+  margin: 12px 0 18px;
+  overflow-wrap: anywhere;
+}
+.want-tile-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.want-tile-total strong {
+  font:
+    26px Georgia,
+    serif;
+  color: #dfbe80;
+}
+.want-tile-total span {
+  font-size: 11px;
+  color: #b39dc0;
+}
+.want-tile > small,
+.want-tile > p {
+  display: block;
+  font-size: 10px;
+  color: #a88eb3;
+  margin: 12px 0 0;
+}
+.want-detail-header {
+  align-items: flex-start;
+}
+.want-detail-header h1 {
+  overflow-wrap: anywhere;
+  max-width: 750px;
+}
+.want-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #bca16e;
+  font-size: 12px;
+  margin-bottom: 20px;
+}
+.want-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 550px;
+}
+.want-actions .button {
+  font-size: 11px;
+  padding: 10px 12px;
+}
+.want-auto-note {
+  padding: 16px 20px;
+  background: #bd965915;
+  border: 1px solid #a4824e44;
+  border-radius: 8px;
+  color: #bfadca;
+  font-size: 13px;
+  line-height: 1.8;
+  margin-bottom: 24px;
+}
+.want-auto-note a {
+  color: #e0bf80;
+  text-decoration: underline;
+}
+.want-summary {
+  display: flex;
+  gap: 35px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 25px 28px;
+  border: 1px solid #75533b55;
+  background: linear-gradient(110deg, #30203566, #1a1420);
+  border-radius: 10px;
+}
+.want-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 100px;
+}
+.want-summary > div:first-child {
+  margin-right: auto;
+}
+.want-summary span {
+  font-size: 11px;
+  color: #ac94b9;
+}
+.want-summary strong {
+  font:
+    38px Georgia,
+    serif;
+  color: #dfbd7d;
+}
+.want-summary b {
+  font:
+    25px Georgia,
+    serif;
+  color: #d7c1a0;
+}
+.want-price-note {
+  font-size: 11px;
+  margin: 15px 0 28px !important;
+  line-height: 1.8;
+}
+.want-notes {
+  white-space: pre-wrap;
+  color: #bcabca;
+  font-family: Georgia, serif;
+  font-style: italic;
+  line-height: 1.8;
+}
+.want-row-heading,
+.want-entry {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) 140px 110px 110px 28px;
+  align-items: center;
+  gap: 18px;
+}
+.want-row-heading {
+  padding: 12px 16px;
+  color: #a18baa;
+  font-size: 10px;
+}
+.want-entry {
+  padding: 16px;
+  border: 1px solid #62466555;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  background: #21182877;
+}
+.want-open {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  text-align: left;
+  background: none;
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  color: #ddc8a2;
+}
+.want-open > div {
+  width: 62px;
+  flex: 0 0 62px;
+}
+.want-open > span {
+  min-width: 0;
+}
+.want-open b {
+  font:
+    19px Georgia,
+    serif;
+  display: block;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.want-open small {
+  display: block;
+  font-size: 10px;
+  color: #a68cb0;
+  line-height: 1.8;
+}
+.want-quantity {
+  font:
+    20px Georgia,
+    serif;
+  color: #cfb789;
+}
+.want-quantity-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.want-quantity-controls > input {
+  width: 50px;
+  padding: 6px;
+  font-size: 12px;
+}
+.want-quantity-controls > button,
+.want-remove {
+  border: 1px solid #765c4e55;
+  background: #291d32;
+  color: #c9a972;
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  border-radius: 4px;
+}
+.want-unit-price {
+  color: #c4adc9;
+  font-size: 13px;
+}
+.want-unit-price small {
+  display: block;
+  font-size: 9px;
+  color: #907b9b;
+  margin-top: 5px;
+}
+.want-line-total {
+  font:
+    21px Georgia,
+    serif;
+  color: #d4b47a;
+}
+.want-picker-price {
+  font:
+    22px Georgia,
+    serif;
+  color: #d8ba7e;
+  margin: 22px 0;
+}
+@media (max-width: 1100px) {
+  .want-detail-header {
+    flex-wrap: wrap;
+  }
+  .want-actions {
+    justify-content: flex-start;
+    max-width: none;
+  }
+  .want-row-heading,
+  .want-entry {
+    grid-template-columns: minmax(160px, 1fr) 115px 85px 90px 25px;
+    gap: 12px;
+  }
+  .want-summary {
+    gap: 24px;
+  }
+}
+@media (max-width: 700px) {
+  .want-library-toolbar {
+    display: block;
+  }
+  .want-library-toolbar p {
+    margin-top: 18px;
+  }
+  .want-row-heading {
+    display: none;
+  }
+  .want-entry {
+    grid-template-columns: 1fr 1fr 30px;
+    gap: 16px;
+    padding: 15px;
+  }
+  .want-open {
+    grid-column: 1/-1;
+  }
+  .want-quantity,
+  .want-quantity-controls {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .want-unit-price {
+    grid-column: 2;
+    grid-row: 2;
+    text-align: right;
+  }
+  .want-line-total {
+    grid-column: 1/3;
+    grid-row: 3;
+  }
+  .want-remove {
+    grid-column: 3;
+    grid-row: 3;
+  }
+  .want-open b {
+    font-size: 18px;
+  }
+  .want-summary {
+    padding: 20px;
+    gap: 20px;
+  }
+  .want-summary > div:first-child {
+    width: 100%;
+  }
+  .want-summary strong {
+    font-size: 32px;
+  }
+  .want-actions .button {
+    font-size: 10px;
+  }
+  .want-tile-art {
+    height: 140px;
+  }
+  .want-detail-header h1 {
+    font-size: 29px;
+  }
+}

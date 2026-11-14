@@ -1,0 +1,103 @@
+import { NavLink, Route, Routes, Link, useLocation } from "react-router-dom";
+import { useEffect } from "react";
+import {
+  House,
+  Library,
+  Upload,
+  Settings as SettingsIcon,
+  ArrowUpRight,
+  Layers3,
+  ShoppingBag,
+} from "lucide-react";
+import Dashboard from "./Dashboard";
+import Collection from "./Collection";
+import ImportPage from "./Import";
+import Settings from "./Settings";
+import HedronMark from "./components/HedronMark";
+import DeckLibrary from "./decks/DeckLibrary";
+import DeckEditor from "./decks/DeckEditor";
+import Wants from "./wants/Wants";
+function RouteScrollReset() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [pathname]);
+  return null;
+}
+export default function App() {
+  const editingDeck = /^\/decks\/[^/]+$/.test(useLocation().pathname);
+  return (
+    <div className={`app-shell${editingDeck ? " deck-focus" : ""}`}>
+      <RouteScrollReset />
+      <aside className="sidebar">
+        <Link to="/" className="brand">
+          <span className="brand-mark">
+            <HedronMark />
+          </span>
+          <div>
+            The Hedron<span>UN ARCHIVO ENTRE PLANOS</span>
+          </div>
+        </Link>
+        <p className="nav-caption">EL ARCHIVO</p>
+        <nav>
+          {[
+            { to: "/", icon: House, label: "Inicio" },
+            { to: "/collection", icon: Library, label: "Mi colección" },
+            { to: "/decks", icon: Layers3, label: "Mis mazos" },
+            { to: "/wants", icon: ShoppingBag, label: "Wants" },
+            { to: "/import", icon: Upload, label: "Importar colección" },
+            { to: "/settings", icon: SettingsIcon, label: "Ajustes" },
+          ].map((item) => (
+            <NavLink end={item.to === "/"} key={item.to} to={item.to}>
+              <item.icon size={18} />
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="coming-soon">
+          <span>EN EL HORIZONTE</span>
+          <p>
+            Estadísticas <small>Próximamente</small>
+          </p>
+        </div>
+        <div className="sidebar-footer">
+          <div className="local-status">
+            <i />
+            Tu colección, en local
+          </div>
+          <p>
+            Datos e imágenes de{" "}
+            <a href="https://scryfall.com" target="_blank" rel="noreferrer">
+              Scryfall <ArrowUpRight size={11} />
+            </a>
+          </p>
+          <small>No afiliado a Wizards of the Coast.</small>
+        </div>
+      </aside>
+      <main>
+        <Routes>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/collection" element={<Collection />} />
+          <Route path="/decks" element={<DeckLibrary />} />
+          <Route path="/decks/:id" element={<DeckEditor />} />
+          <Route path="/wants" element={<Wants />} />
+          <Route path="/wants/:id" element={<Wants />} />
+          <Route path="/import" element={<ImportPage />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route
+            path="*"
+            element={
+              <div className="empty">
+                <h1>Página no encontrada</h1>
+                <Link to="/">Volver al inicio</Link>
+              </div>
+            }
+          />
+        </Routes>
+        <footer className="main-footer">
+          THE HEDRON <span>Donde cada carta guarda una historia.</span>
+        </footer>
+      </main>
+    </div>
+  );
+}

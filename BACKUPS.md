@@ -1,0 +1,73 @@
+# Copias de seguridad de The Hedron
+
+El repositorio Git guarda el programa y su historial. La colección, mazos, reservas,
+favoritas, impresiones preferidas, Wants e historial se guardan en SQLite y quedan
+fuera de Git. Las copias ZIP contienen una instantánea consistente de SQLite
+(también cuando la aplicación está abierta), los CSV archivados de importación y
+un manifiesto con sumas SHA-256. No contienen contraseñas ni `.env`.
+
+## Google Drive
+
+Instala Google Drive para escritorio, inicia sesión y crea una carpeta dedicada
+para las copias. No muevas la base de datos activa a Drive.
+
+Desde PowerShell, en la carpeta del proyecto:
+
+```powershell
+.\configure-backup.ps1 -Destination 'G:\Mi unidad\The Hedron\Copias'
+```
+
+La ruta es un ejemplo: usa la ruta real de tu carpeta. Se crea y verifica una
+primera copia antes de registrar la tarea diaria a las 20:00, en la zona horaria
+de Windows. Puedes cambiar la hora con `-DailyAt '21:30'`. La tarea usa tu sesión
+actual, sin contraseña ni permisos de administrador. El equipo debe estar
+encendido, la sesión iniciada y la carpeta de Drive disponible. Windows intenta
+recuperar ejecuciones omitidas cuando vuelve a estar disponible.
+
+Una copia local correcta no demuestra que Drive haya terminado de subirla:
+comprueba el estado en Drive y que el ZIP aparece en drive.google.com.
+No se eliminan copias automáticamente; revisa el espacio disponible periódicamente.
+La tarea no se ejecuta con el equipo apagado.
+
+Después de configurar, abre `backup.bat` para hacer una copia manual.
+El resultado de la última ejecución queda en `data/backup-last-run.log`
+(o en tu directorio `MTG_DATA_DIR`). Una carpeta de Drive desconectada produce un
+error y no sustituye una copia anterior. Para ver la tarea:
+
+```powershell
+Get-ScheduledTask -TaskName 'TheHedron-Backup-*'
+```
+
+## Verificar o recuperar
+
+Puedes probar la extracción, sumas e integridad de SQLite sin tocar la colección:
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.backup --verify 'G:\Mi unidad\The Hedron\Copias\the-hedron-....zip'
+```
+
+Para recuperar en otro ordenador: descarga el código de GitHub, ejecuta
+`install.ps1`, verifica el ZIP y extráelo en una carpeta **nueva y vacía**. Configura
+`MTG_DATA_DIR` en `.env` con esa carpeta y arranca con `start.bat`. La aplicación
+actualiza el esquema si hace falta. Conserva intactos los datos anteriores hasta
+comprobar colección, mazos y Wants. Nunca sustituyas SQLite ni sus archivos WAL
+mientras el servidor esté abierto. No necesitas los CSV originales para conservar
+las cantidades y mazos: están en la base de datos.
+
+## Git y GitHub
+
+GitHub guarda los commits que se hayan subido. Conserva tus datos en las copias de seguridad.
+Después de cambios en el programa, revisa y guarda los archivos:
+
+```powershell
+git status
+git add .
+git diff --cached --stat
+git commit -m 'Describe el cambio'
+git push
+```
+
+Los datos de `data/`, bases SQLite, `.env`, claves, ZIP y dependencias están
+excluidos. Revisa los archivos preparados antes de crear cada commit. Elimina credenciales de cualquier archivo antes de versionarlo.
+Conserva además una copia independiente en disco externo si quieres protección
+ante borrados sincronizados o pérdida de acceso a la cuenta de Google.
