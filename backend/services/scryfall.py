@@ -1,5 +1,7 @@
 import asyncio
 import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from urllib.parse import quote
 from uuid import UUID
 
@@ -41,7 +43,30 @@ class Scryfall:
                             "https://api.scryfall.com" + path,
                             json={"identifiers": identifiers},
                         )
-                    if response.status_code == 429 or response.status_code >= 500:
+                    if response.status_code == 429:
+                        if attempt == 2:
+                            raise ValueError(
+                                "Scryfall ha limitado las consultas. Reintenta más tarde."
+                            )
+                        retry = response.headers.get("Retry-After", "")
+                        try:
+                            delay = float(retry)
+                        except ValueError:
+                            try:
+                                delay = (
+                                    parsedate_to_datetime(retry) - datetime.now(timezone.utc)
+                                ).total_seconds()
+                            except (TypeError, ValueError):
+                                delay = 2**attempt
+                        if delay > 60:
+                            raise ValueError(
+                                "Scryfall solicita una pausa larga. Reintenta más tarde."
+                            )
+                        await asyncio.sleep(max(2**attempt, delay) + 0.1)
+                        continue
+                    if response.status_code >= 500:
+                        if attempt == 2:
+                            break
                         await asyncio.sleep(min(10, 2**attempt))
                         continue
                     response.raise_for_status()

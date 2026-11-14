@@ -48,7 +48,8 @@ La actualización de precios se comprueba al arrancar el servidor y al abrir la
 interfaz, también si el servidor oculto ya estaba funcionando. Si han pasado
 24 horas desde la última actualización completa, se renuevan en segundo plano
 las impresiones de tu colección y las impresiones elegidas en mazos y Wants,
-en lotes de hasta 75. La herramienta sigue disponible con los datos guardados.
+en lotes de hasta 75, con una pausa entre lotes y respeto al tiempo de espera
+indicado por Scryfall si limita las consultas. La herramienta sigue disponible con los datos guardados.
 Un aviso muestra el progreso y Ajustes indica la fecha de la última actualización
 completa. Al terminar se recargan los precios visibles. Cada lote válido se guarda;
 si hay un fallo, las impresiones no actualizadas conservan sus datos y la operación

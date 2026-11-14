@@ -105,6 +105,10 @@ class PriceRefresh:
             # Reuse one connection pool; no inventory write lock during network requests.
             async with scryfall.client() as client:
                 for start in range(0, len(ids), 75):
+                    if start:
+                        # Collection batches are heavier than single-card requests.
+                        # Pace the background job conservatively, without blocking the UI.
+                        await asyncio.sleep(1)
                     batch = ids[start : start + 75]
                     try:
                         payload = await scryfall.request(
