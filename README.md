@@ -29,6 +29,17 @@ powershell -ExecutionPolicy Bypass -File .\start.ps1
 
 Si `python` no identifica tu instalación, usa `install.ps1 -Python 'C:\ruta\python.exe'`. La instalación crea `.venv`, instala las dependencias y compila el frontend. Después basta abrir **start.bat** o ejecutar `start.ps1`.
 
+Para crear el acceso directo **The Hedron** en el escritorio, con el logotipo del
+hedrón, ejecuta `powershell -ExecutionPolicy Bypass -File .\create-shortcut.ps1`.
+El acceso directo inicia el servidor en segundo plano y abre el navegador; si ya
+está abierto con el mismo directorio de datos, lo reutiliza. Cerrar el navegador
+no detiene ese servidor. Los registros quedan en `data/server-stdout.log` y
+`data/server-stderr.log` (o en el directorio de datos configurado). Conserva la
+carpeta del proyecto en su ubicación; si la mueves, vuelve a crear el acceso
+directo. El icono está incluido en `assets/hedron.ico`; para regenerarlo desde
+el SVG, ejecuta `node scripts/build-icon.mjs` dentro de `frontend`, con Chromium
+de Playwright instalado y `PLAYWRIGHT_BROWSERS_PATH` configurado si procede.
+
 Abre [http://127.0.0.1:8000](http://127.0.0.1:8000). El mismo servidor sirve la API y el frontend compilado. `Ctrl+C` cierra el servidor. Reiniciarlo conserva la colección. Solo escucha en localhost y admite una instancia por directorio de datos; no uses varios workers.
 
 Para cambiar el almacenamiento, copia `.env.example` a `.env` y define `MTG_DATA_DIR` con un directorio local. Sin configuración, los datos se guardan en `data/` junto al código. No hay secretos ni servicios externos obligatorios.

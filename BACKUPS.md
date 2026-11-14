@@ -11,6 +11,12 @@ un manifiesto con sumas SHA-256. No contienen contraseñas ni `.env`.
 Instala Google Drive para escritorio, inicia sesión y crea una carpeta dedicada
 para las copias. No muevas la base de datos activa a Drive.
 
+Si usas la carpeta local `sincronizacion_drive` del proyecto, selecciona
+**únicamente esa carpeta** en las preferencias de Drive, dentro de «Mi portátil».
+Selecciona solo la carpeta de copias para evitar sincronizar la base activa y las cachés.
+El código ya está respaldado en GitHub. Pausar Drive detiene la subida, pero la
+tarea diaria seguirá creando los ZIP locales hasta que se reanude.
+
 Desde PowerShell, en la carpeta del proyecto:
 
 ```powershell
