@@ -4,7 +4,7 @@ export default defineConfig({
     command:
       '".venv\\Scripts\\python.exe" -m uvicorn backend.main:app --host 127.0.0.1 --port 8001',
     cwd: "..",
-    env: { MTG_DATA_DIR: "data/e2e" },
+    env: { MTG_DATA_DIR: "data/e2e", MTG_AUTO_REFRESH: "0" },
     url: "http://127.0.0.1:8001/api/health",
     reuseExistingServer: false,
     timeout: 30000,

@@ -1617,3 +1617,19 @@ select:focus {
   font-size: 11px;
   line-height: 1.6;
 }
+.price-sync-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding: 0.8rem 1rem;
+  margin-bottom: 1.4rem;
+  border: 1px solid rgba(206, 185, 135, 0.25);
+  border-radius: 8px;
+  color: #ceb987;
+  background: rgba(206, 185, 135, 0.05);
+  font-size: 0.85rem;
+}
+.price-sync-notice span { flex: 1; min-width: 180px; }
+.price-sync-notice a { color: inherit; text-underline-offset: 3px; }
+.settings progress { display: block; width: min(100%, 32rem); margin-top: 0.6rem; accent-color: #ceb987; }

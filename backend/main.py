@@ -1,3 +1,4 @@
+import asyncio
 import json
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -39,7 +40,7 @@ from backend.schemas import (
 )
 from backend.services import imports
 from backend.services.preferences import active_preferences
-from backend.services.scryfall import scryfall, store
+from backend.services.price_refresh import price_refresh
 from backend.services.search import collection, image
 from backend.wants_api import router as wants_router
 
@@ -63,7 +64,11 @@ async def lifespan(app):
         with RuntimeSession() as db:
             sync_deck_wants(db)
             db.commit()
-        yield
+        await price_refresh.start()
+        try:
+            yield
+        finally:
+            await price_refresh.close()
 
 
 app = FastAPI(title="The Hedron", version="0.1.0", lifespan=lifespan)
@@ -364,36 +369,26 @@ def sync_status(db: DBDep):
     return {
         "printings_cached": db.scalar(select(func.count(Printing.id))),
         "last_update": db.scalar(select(func.max(Printing.updated_at))),
-        "busy": imports.write_lock.locked(),
+        "busy": imports.write_lock.locked() or price_refresh.running,
+        **price_refresh.status(db),
     }
+
+
+@app.post("/api/scryfall/refresh/start", response_model=SyncStatus)
+async def start_refresh(db: DBDep, force: bool = False):
+    # Also called when reopening the browser while the hidden server is still running.
+    await price_refresh.start(force=force)
+    db.expire_all()
+    return sync_status(db)
 
 
 @app.post("/api/scryfall/refresh", response_model=RefreshResult)
 async def refresh(db: DBDep):
-    errors, updated = [], 0
-    async with imports.write_lock:
-        ids = list(
-            db.scalars(
-                select(Printing.id)
-                .join(Item, Item.printing_id == Printing.id)
-                .where(Item.quantity > 0)
-                .distinct()
-            )
-        )
-        for printing_id in ids:
-            try:
-                store(db, await scryfall.request("/cards/" + printing_id))
-                db.commit()
-                updated += 1
-            except ValueError as exc:
-                db.rollback()
-                errors.append({"id": printing_id, "error": str(exc)})
-                break  # Avoid thousands of retries when offline.
-        from backend.services.wants import sync_deck_wants
-
-        sync_deck_wants(db)
-        db.commit()
-    return {"updated": updated, "errors": errors}
+    task = await price_refresh.start(force=True)
+    if task is None:
+        return {"updated": 0, "errors": []}
+    await asyncio.shield(task)
+    return {"updated": price_refresh.updated, "errors": price_refresh.errors}
 
 
 # Serve the production build from the same localhost origin, with SPA fallback.

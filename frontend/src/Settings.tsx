@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Database, RefreshCw } from "lucide-react";
 import { api, date } from "./api";
+import { usePriceSync, type PriceSyncStatus } from "./priceSync";
 export default function Settings() {
   const client = useQueryClient();
   const health = useQuery({
@@ -13,22 +14,16 @@ export default function Settings() {
         last_import: string | null;
       }>("/health"),
   });
-  const status = useQuery({
-    queryKey: ["scryfall"],
-    queryFn: () =>
-      api<{
-        printings_cached: number;
-        last_update: string | null;
-        busy: boolean;
-      }>("/scryfall/status"),
-  });
+  const status = usePriceSync();
   const refresh = useMutation({
     mutationFn: () =>
-      api<{ updated: number; errors: { id: string; error: string }[] }>(
-        "/scryfall/refresh",
-        { method: "POST" },
-      ),
-    onSuccess: () => client.invalidateQueries(),
+      api<PriceSyncStatus>("/scryfall/refresh/start?force=true", {
+        method: "POST",
+      }),
+    onSuccess: async (data) => {
+      await client.cancelQueries({ queryKey: ["scryfall"] });
+      client.setQueryData(["scryfall"], data);
+    },
   });
   return (
     <>
@@ -65,8 +60,10 @@ export default function Settings() {
         <RefreshCw className="accent" />
         <h2>Metadatos y precios de Scryfall</h2>
         <p>
-          Actualiza las impresiones que posees sin cambiar cantidades, carpetas
-          ni condiciones. Requiere conexión a Internet.
+          Abre con los precios guardados y los renueva en segundo plano al
+          iniciar si la última actualización completa tiene más de 24 horas.
+          Incluye tu colección y las impresiones elegidas en mazos y Wants.
+          Requiere Internet.
         </p>
         {status.error && (
           <p className="error" role="alert">
@@ -76,8 +73,14 @@ export default function Settings() {
         <dl>
           <dt>Impresiones en caché</dt>
           <dd>{status.data?.printings_cached ?? "—"}</dd>
-          <dt>Última actualización</dt>
-          <dd>{date(status.data?.last_update || null)}</dd>
+          <dt>Última actualización completa de precios</dt>
+          <dd>{date(status.data?.last_successful_refresh || null)}</dd>
+          <dt>Actualización automática al abrir</dt>
+          <dd>
+            {status.data?.automatic_refresh === false
+              ? "Desactivada"
+              : "Cada 24 horas como máximo"}
+          </dd>
         </dl>
         <button
           className="button primary"
@@ -85,7 +88,7 @@ export default function Settings() {
           onClick={() => refresh.mutate()}
         >
           <RefreshCw size={16} />
-          {refresh.isPending
+          {refresh.isPending || status.data?.running
             ? "Actualizando…"
             : "Actualizar metadatos y precios"}
         </button>
@@ -94,15 +97,23 @@ export default function Settings() {
             {refresh.error.message}
           </p>
         )}
-        {refresh.data && (
+        {status.data?.running && (
           <p role="status">
-            {refresh.data.updated} impresiones actualizadas.
-            {refresh.data.errors.map((e) => (
-              <span key={e.id} className="error">
-                {" "}
-                {e.error}
-              </span>
-            ))}
+            {status.data.processed} / {status.data.total} impresiones revisadas.
+            <progress
+              aria-label="Actualización de precios"
+              max={status.data.total || 1}
+              value={status.data.processed}
+            />
+          </p>
+        )}
+        {!status.data?.running && status.data?.finished_at && (
+          <p role="status">{status.data.updated} impresiones actualizadas.</p>
+        )}
+        {status.data?.last_refresh_error && (
+          <p className="error" role="alert">
+            {status.data.last_refresh_error} Puedes reintentar con el botón de
+            actualización.
           </p>
         )}
         <p className="muted">

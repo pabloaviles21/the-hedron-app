@@ -133,6 +133,12 @@ class CatalogQuery(Base):
     data: Mapped[dict] = mapped_column(JSON)
 
 
+class SyncState(Base):
+    __tablename__ = "sync_state"
+    key: Mapped[str] = mapped_column(String, primary_key=True)
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
 class CardPreference(Base):
     __tablename__ = "card_preferences"
     card_id: Mapped[str] = mapped_column(ForeignKey("cards.id"), primary_key=True)

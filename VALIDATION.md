@@ -1,5 +1,12 @@
 # Validación del MVP v0.1
 
+## Precios automáticos en segundo plano · 15 de noviembre de 2026
+
+- Comprobación al arrancar FastAPI y al abrir la interfaz, incluida la reapertura con servidor oculto existente. Ventana de 24 horas desde el último refresco completo, persistida en SQLite mediante Alembic `0007`; no se usa la fecha de una carta aislada. Espera de 5 minutos tras intentos fallidos y opción manual que permite reintentar inmediatamente.
+- Tarea única, peticiones de hasta 75 impresiones y conexión HTTP reutilizada. Incluye inventario físico e impresiones elegidas en mazos y Wants; no se refresca todo el catálogo en caché. El bloqueo de escritura se mantiene solo al guardar cada lote, sin ocuparlo durante peticiones de red. Las respuestas parciales conservan los precios no recibidos y no registran éxito completo; el cierre cancela la tarea de forma controlada.
+- Aviso global con progreso, detalle en Ajustes y recarga de precios visibles al terminar. La navegación sigue disponible; comprobada adaptación a 390 px y refresco del precio mostrado al finalizar.
+- **104 pruebas de backend**, **18 de interfaz** y **15 recorridos Chromium** superados; Ruff y compilación correctos. Pruebas específicas de 152 impresiones en lotes 75/75/2, deduplicación de arranques concurrentes, escritura de inventario durante la espera de red, persistencia entre coordinadores, fallo tras el primer lote, respuestas incompletas, reintentos y cancelación. Los recorridos generales usan actualización automática desactivada para mantener sus datos de prueba controlados.
+
 ## Retirada de copias desde la ficha · 14 de noviembre de 2026
 
 - Acciones en la ficha de Mi colección para retirar una cantidad por registro físico o todas las impresiones de la carta. Confirmación centrada con atributos y cantidades; reservas afectadas requieren aceptación explícita y se conservan como conflictos revisables. No se ofrece edición del inventario desde las fichas del editor de mazos o Wants.

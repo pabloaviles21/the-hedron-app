@@ -37,4 +37,4 @@ def test_fresh_migration_and_reopen(tmp_path):
         assert result.returncode == 0, result.stderr
         assert "200" in result.stdout
     with sqlite3.connect(directory / "collection.db") as db:
-        assert db.execute("select version_num from alembic_version").fetchone()[0] == "0006"
+        assert db.execute("select version_num from alembic_version").fetchone()[0] == "0007"

@@ -44,6 +44,20 @@ Abre [http://127.0.0.1:8000](http://127.0.0.1:8000). El mismo servidor sirve la 
 
 Para cambiar el almacenamiento, copia `.env.example` a `.env` y define `MTG_DATA_DIR` con un directorio local. Sin configuración, los datos se guardan en `data/` junto al código. No hay secretos ni servicios externos obligatorios.
 
+La actualización de precios se comprueba al arrancar el servidor y al abrir la
+interfaz, también si el servidor oculto ya estaba funcionando. Si han pasado
+24 horas desde la última actualización completa, se renuevan en segundo plano
+las impresiones de tu colección y las impresiones elegidas en mazos y Wants,
+en lotes de hasta 75. La herramienta sigue disponible con los datos guardados.
+Un aviso muestra el progreso y Ajustes indica la fecha de la última actualización
+completa. Al terminar se recargan los precios visibles. Cada lote válido se guarda;
+si hay un fallo, las impresiones no actualizadas conservan sus datos y la operación
+no se marca como completa. Los intentos automáticos fallidos tienen una espera de
+5 minutos para evitar reintentos repetidos al abrir varias pestañas. El botón de
+Ajustes permite reintentar inmediatamente y también se ejecuta en segundo plano.
+Puedes desactivar solo el refresco automático con `MTG_AUTO_REFRESH=0` en `.env`.
+Los backups incluyen el registro de la última actualización completa.
+
 ### Instalación manual
 
 ```powershell
@@ -171,7 +185,8 @@ Documentación interactiva: [OpenAPI / Swagger](http://127.0.0.1:8000/docs).
 | `POST /api/imports/confirm` | JSON: id y allow_empty_scope opcional |
 | `GET /api/imports?page=1` | Historial, 20 registros por página |
 | `POST /api/scryfall/refresh` | Actualización independiente de impresiones poseídas |
-| `GET /api/scryfall/status` | Caché local, última actualización y escritura en curso |
+| `GET /api/scryfall/status` | Caché, progreso, último refresco completo y errores |
+| `POST /api/scryfall/refresh/start` | Iniciar refresco en segundo plano si han pasado 24 h; `?force=true` para el botón manual |
 | `GET /api/inventory/catalog` | Impresiones físicas locales o consulta externa explícita por nombre |
 | `POST /api/inventory/additions` | Alta física con identificador idempotente, atributos y cantidad |
 | `POST /api/inventory/removals` | Retirada por registro/carta, stock esperado y aceptación explícita de conflictos |
@@ -225,7 +240,7 @@ Playwright arranca y cierra automáticamente un servidor **de prueba**, en el pu
 Para configurar copias diarias verificadas a una carpeta de Google Drive y recuperar los datos en otro ordenador, consulta [BACKUPS.md](BACKUPS.md). El código se versiona con Git; los datos personales quedan fuera del repositorio. Las copias automáticas ZIP se verifican mediante extracción temporal, SHA-256 e integridad SQLite. No hay restauración desde la interfaz en v0.1.
 
 - Las exportaciones no reconocidas pueden requerir correspondencia de campos.
-- La primera importación y la actualización se ejecutan en una petición larga. No hay barra de progreso por fila; una colección grande puede tardar. Los metadatos de cada lote terminado quedan guardados para el siguiente intento. El listado normal utiliza paginación y caché.
+- La primera importación se ejecuta en una petición larga. El refresco de precios automático y desde Ajustes usa una tarea en segundo plano con progreso por lotes. Los metadatos de cada lote terminado quedan guardados para el siguiente intento. El listado normal utiliza paginación y caché.
 - Las imágenes no se descargan para uso offline; el resto de datos sí persiste localmente.
 - La navegación anterior/siguiente de la modal está limitada a la página de resultados actual.
 - Búsquedas de texto literales, sin búsqueda semántica ni normalización de acentos en SQLite. El texto Oracle permanece en su idioma de catálogo.

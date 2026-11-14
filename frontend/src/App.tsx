@@ -17,6 +17,7 @@ import HedronMark from "./components/HedronMark";
 import DeckLibrary from "./decks/DeckLibrary";
 import DeckEditor from "./decks/DeckEditor";
 import Wants from "./wants/Wants";
+import PriceRefreshNotice from "./components/PriceRefreshNotice";
 function RouteScrollReset() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -75,6 +76,7 @@ export default function App() {
         </div>
       </aside>
       <main>
+        <PriceRefreshNotice />
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/collection" element={<Collection />} />

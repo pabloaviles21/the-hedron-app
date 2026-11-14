@@ -149,6 +149,15 @@ class SyncStatus(BaseModel):
     printings_cached: int
     last_update: str | None
     busy: bool
+    running: bool = False
+    total: int = 0
+    processed: int = 0
+    updated: int = 0
+    started_at: str | None = None
+    finished_at: str | None = None
+    last_successful_refresh: str | None = None
+    last_refresh_error: str | None = None
+    automatic_refresh: bool = True
 
 
 class RefreshResult(BaseModel):

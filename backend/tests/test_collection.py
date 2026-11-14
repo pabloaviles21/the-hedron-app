@@ -154,7 +154,13 @@ def test_refresh_success_preserves_personal_data(client, csv_file, monkeypatch):
             for p in db.scalars(select(Printing))
         }
     monkeypatch.setattr(
-        scryfall, "request", AsyncMock(side_effect=lambda path: data[path.rsplit("/", 1)[-1]])
+        scryfall,
+        "request",
+        AsyncMock(
+            side_effect=lambda path, *, identifiers, client: {
+                "data": [data[item["id"]] for item in identifiers]
+            }
+        ),
     )
     result = client.post("/api/scryfall/refresh").json()
     assert result["updated"] == 4 and result["errors"] == []
