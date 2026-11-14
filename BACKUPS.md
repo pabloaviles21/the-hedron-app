@@ -32,7 +32,19 @@ recuperar ejecuciones omitidas cuando vuelve a estar disponible.
 
 Una copia local correcta no demuestra que Drive haya terminado de subirla:
 comprueba el estado en Drive y que el ZIP aparece en drive.google.com.
-No se eliminan copias automáticamente; revisa el espacio disponible periódicamente.
+Después de cada copia nueva verificada se retiran las copias obsoletas de The Hedron.
+Se conservan las **7 copias más recientes**, la más reciente de cada una de las
+**4 semanas naturales** actuales/anteriores y la más reciente de cada uno de los
+**6 meses naturales** actuales/anteriores. Los periodos se calculan en UTC; una misma
+copia puede cubrir varias reglas. Los periodos sin copias no se rellenan. Las siete
+últimas se conservan aunque sean antiguas, y siempre se conserva la recién creada.
+La limpieza se aplica tanto a las ejecuciones diarias como a `backup.bat`.
+
+Solo se borran archivos del directorio de destino cuyo nombre y contenido
+corresponden a copias verificables de The Hedron. Los ZIP dañados, los archivos
+ajenos, los subdirectorios y `data/backups/` no se purgan. Si falla la creación o
+verificación de la copia nueva, no se realiza la limpieza. Drive sincroniza también
+los borrados locales cuando esté conectado; no se vacía la papelera de Drive.
 La tarea no se ejecuta con el equipo apagado.
 
 Después de configurar, abre `backup.bat` para hacer una copia manual.
