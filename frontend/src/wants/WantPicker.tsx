@@ -28,7 +28,6 @@ export default function WantPicker({
 }) {
   const [search, setSearch] = useState(""),
     [q, setQ] = useState(""),
-    [online, setOnline] = useState(false),
     [page, setPage] = useState(1),
     [selected, setSelected] = useState<Choice | null>(null),
     [quantity, setQuantity] = useState(1),
@@ -43,13 +42,13 @@ export default function WantPicker({
     return () => clearTimeout(timer);
   }, [search]);
   const query = useQuery({
-    queryKey: ["inventory-catalog", q, online, page],
+    queryKey: ["inventory-catalog", q, true, page],
     queryFn: () =>
       api<{ items: Choice[]; has_more: boolean; warning: string | null }>(
         "/inventory/catalog?" +
           new URLSearchParams({
             q,
-            online: String(online),
+            online: "true",
             page: String(page),
           }),
       ),
@@ -116,22 +115,12 @@ export default function WantPicker({
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
-          <label className="radio-row">
-            <input
-              type="checkbox"
-              checked={online}
-              onChange={(e) => {
-                setOnline(e.target.checked);
-                setPage(1);
-              }}
-            />
-            Buscar también en Scryfall
-          </label>
+          <p className="muted">
+            Buscamos en Scryfall para encontrar cartas e impresiones nuevas. Si
+            no hay conexión, se muestran las impresiones guardadas disponibles.
+          </p>
           {q.length < 2 ? (
-            <p className="muted">
-              Escribe al menos dos caracteres. Sin Scryfall se usan las
-              impresiones guardadas.
-            </p>
+            <p className="muted">Escribe al menos dos caracteres.</p>
           ) : query.isPending ? (
             <p className="loading">Buscando impresiones…</p>
           ) : query.error ? (
@@ -164,9 +153,7 @@ export default function WantPicker({
                 ))}
               </div>
               {!query.data?.items.length && (
-                <p className="muted">
-                  No hay resultados. Prueba otro nombre o activa Scryfall.
-                </p>
+                <p className="muted">No hay resultados. Prueba otro nombre.</p>
               )}
               <div className="pagination">
                 <button

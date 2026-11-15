@@ -109,6 +109,7 @@ function Editor({ id }: { id: string }) {
       y: number;
     } | null>(null);
   const info = useRef<Record<string, DeckCard>>({}),
+    catalogScroll = useRef<HTMLDivElement>(null),
     stage = useRef<HTMLDivElement>(null),
     dragging = useRef(false),
     hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null),
@@ -216,17 +217,28 @@ function Editor({ id }: { id: string }) {
     targetZone,
   ]);
   const catalog = useQuery({
-    queryKey: ["deck-catalog", id, queryString, model.remote?.revision],
-    queryFn: () =>
+    // Saving a main-deck entry refreshes this query without replacing its DOM.
+    // A different commander still creates a genuinely different search.
+    queryKey: [
+      "deck-catalog",
+      id,
+      queryString,
+      isCommander ? savedCommanderKey : "",
+    ],
+    queryFn: ({ signal }) =>
       api<{
         items: DeckCard[];
         total: number;
         has_more: boolean;
         warning: string | null;
         cached: boolean;
-      }>("/decks/" + id + "/catalog?" + queryString),
+      }>("/decks/" + id + "/catalog?" + queryString, { signal }),
     enabled: !!model.remote && !commanderPending,
+    refetchOnWindowFocus: false,
   });
+  useEffect(() => {
+    if (catalogScroll.current) catalogScroll.current.scrollTop = 0;
+  }, [queryString, savedCommanderKey]);
   const catalogCards = (catalog.data?.items || []).filter(
     (card) =>
       !isCommander ||
@@ -408,7 +420,7 @@ function Editor({ id }: { id: string }) {
   }
   if (model.query.isPending || (!model.draft && !model.query.error))
     return <div className="loading">Desplegando el tapete…</div>;
-  if (model.query.error || !model.draft || !model.remote)
+  if (!model.draft || !model.remote)
     return (
       <div className="empty" role="alert">
         <h2>No se pudo abrir el mazo</h2>
@@ -772,6 +784,18 @@ function Editor({ id }: { id: string }) {
                 al inventario.
               </p>
             )}
+            {catalog.error && catalog.data && (
+              <p className="warning" role="status">
+                No se pudo renovar el catálogo. Se mantienen las cartas
+                disponibles. {catalog.error.message}
+              </p>
+            )}
+            {model.query.error && (
+              <p className="warning" role="status">
+                No se pudo refrescar el mazo. Tu borrador sigue disponible.{" "}
+                {model.query.error.message}
+              </p>
+            )}
             {catalog.data?.warning && (
               <p className="warning">
                 {catalog.data.warning} Se conservan los resultados locales
@@ -780,11 +804,12 @@ function Editor({ id }: { id: string }) {
             )}
             <div
               className="deck-catalog-results"
+              ref={catalogScroll}
               aria-busy={catalog.isFetching}
             >
               {catalog.isPending || commanderPending ? (
                 <div className="loading">Buscando cartas…</div>
-              ) : catalog.error ? (
+              ) : catalog.error && !catalog.data ? (
                 <p className="error" role="alert">
                   {catalog.error.message}
                 </p>

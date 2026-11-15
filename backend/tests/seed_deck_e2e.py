@@ -1,5 +1,6 @@
 """Synthetic metadata for guided Commander browser tests; never personal inventory."""
 
+import sys
 from pathlib import Path
 
 from backend.database import DATA, Session
@@ -44,3 +45,26 @@ with Session() as db:
             },
         )
     db.commit()
+    if "--scroll" in sys.argv:
+        for index in range(80):
+            store(
+                db,
+                {
+                    "id": f"e2e-scroll-print-{index:03}",
+                    "oracle_id": f"e2e-scroll-{index:03}",
+                    "name": f"Zzz Catalog Fixture {index:03}",
+                    "type_line": "Artifact",
+                    "oracle_text": "",
+                    "cmc": 1,
+                    "colors": [],
+                    "color_identity": [],
+                    "set": "e2e",
+                    "collector_number": str(index),
+                    "rarity": "common",
+                    "legalities": {"commander": "legal"},
+                    "prices": {},
+                    "finishes": ["nonfoil"],
+                    "lang": "en",
+                },
+            )
+        db.commit()

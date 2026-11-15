@@ -81,3 +81,11 @@ En Commander, legalidad e identidad son automáticas y no se muestran como casil
 tampoco se ofrece «No incluidas», porque ya se respeta el límite de copias. «Solo
 disponibles» aparece con la fuente de colección. En otros formatos se mantienen
 los filtros de legalidad y de cartas no incluidas cuando resultan aplicables.
+
+
+El catálogo conserva las cartas y el desplazamiento durante los autoguardados.
+Cambiar la búsqueda, página, filtros o comandante sigue actualizando los resultados;
+añadir una carta no reconstruye la cuadrícula. Si falla una recarga en segundo plano,
+se mantienen el catálogo anterior y el borrador, con un aviso para reintentar. Una
+pérdida de conexión con el servidor local se identifica como tal, sin atribuirla a
+Scryfall. Las búsquedas que se cancelan al cambiar filtros no muestran un error.

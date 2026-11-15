@@ -1,5 +1,12 @@
 # Validación del MVP v0.1
 
+## Wants conectado y catálogo estable al guardar · 15 de noviembre de 2026
+
+- Wants consulta Scryfall automáticamente sin casilla, con resultados locales como alternativa ante fallo de red. Se comprueba añadir una impresión no poseída sin modificar inventario.
+- El catálogo del editor deja de depender de la revisión de cada autoguardado. Las incorporaciones renuevan los datos sin desmontar la cuadrícula ni reiniciar su desplazamiento; los cambios reales de consulta o comandante siguen diferenciando búsquedas. Las consultas canceladas no generan avisos y los errores de recarga conservan resultados y borrador.
+- La conexión al servidor local tiene un mensaje explícito; no se atribuye un error genérico de fetch a Scryfall sin evidencia. No se encontró un registro que permita determinar el origen del fallo original comunicado por el usuario.
+- **25 pruebas de interfaz** y **17 recorridos Chromium** superados; compilación y Ruff correctos. Regresión con cinco incorporaciones consecutivas en Commander, desplazamiento previo y fallo de red provocado en la cuarta: se conserva el mismo nodo de cuadrícula, la posición y el borrador, y las cinco cartas quedan guardadas.
+
 ## Apagado desde la barra lateral · 15 de noviembre de 2026
 
 - Sustituido el bloque informativo inferior por «Apagar The Hedron», con confirmación, aviso si hay operaciones en curso y pantalla final. Disponible también como icono en móvil. Los créditos se conservan en Ajustes.

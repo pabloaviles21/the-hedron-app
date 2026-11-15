@@ -4,7 +4,7 @@ Abre **Wants** en el menú lateral. Las listas y sus entradas se guardan localme
 
 ## Listas independientes
 
-Pulsa **Nueva lista**, escribe nombre y notas y utiliza **Añadir cartas**. La búsqueda muestra las impresiones locales; activa expresamente Scryfall para encontrar otras. Puedes añadir cartas que ya poseas o que aún no tengas, escoger impresión y acabado e indicar la cantidad deseada.
+Pulsa **Nueva lista**, escribe nombre y notas y utiliza **Añadir cartas**. La búsqueda consulta Scryfall automáticamente, sin casilla de activación, para localizar también cartas que no poseas. Si no hay conexión, utiliza las impresiones locales disponibles. Puedes añadir cartas que ya poseas o que aún no tengas, escoger impresión y acabado e indicar la cantidad deseada.
 
 Cada impresión/acabado ocupa una entrada. Añadir otra vez la misma combinación suma su cantidad; distintas impresiones o acabados permanecen separados. Puedes aumentar/reducir cantidades, introducir un número y confirmarlo con Enter o el botón de guardar, retirar entradas, renombrar, editar notas, duplicar o eliminar la lista con confirmación. El límite técnico es de 1000 copias por entrada. Las listas independientes no se vacían automáticamente al adquirir cartas: su contenido expresa lo que tú quieres comprar y se edita manualmente.
 

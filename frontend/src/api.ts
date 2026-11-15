@@ -1,5 +1,17 @@
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch("/api" + path, init);
+  let response: Response;
+  try {
+    response = await fetch("/api" + path, init);
+  } catch (error) {
+    if (
+      (error as Error)?.name === "AbortError" ||
+      (error as Error)?.name === "TimeoutError"
+    )
+      throw error;
+    throw new Error(
+      "No se pudo conectar con The Hedron. Comprueba que la herramienta esté abierta y vuelve a intentarlo.",
+    );
+  }
   if (!response.ok) {
     let message = `Error ${response.status}`;
     try {

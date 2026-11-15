@@ -2,6 +2,16 @@ import { test, expect } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 
+test.beforeEach(async ({ page, request }) => {
+  await page.route("**/api/inventory/catalog?**", async (route) => {
+    const url = new URL(route.request().url());
+    expect(url.searchParams.get("online")).toBe("true");
+    url.searchParams.set("online", "false");
+    const response = await request.get(url.toString());
+    await route.fulfill({ json: await response.json() });
+  });
+});
+
 const money = (value: number | null) =>
   value === null
     ? "Sin precio"
@@ -45,6 +55,9 @@ test("Wants independiente: crear, precios, cantidades, desconocidos, duplicar y 
     .first()
     .click();
   dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("checkbox", { name: "Buscar también en Scryfall" }),
+  ).toHaveCount(0);
   await dialog
     .getByRole("textbox", { name: "Buscar carta", exact: true })
     .fill("Sol Ring");
