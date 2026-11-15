@@ -1,5 +1,12 @@
 # Validación del MVP v0.1
 
+## Alta manual, catálogo Commander y portada · 15 de noviembre de 2026
+
+- El alta manual consulta Scryfall sin casilla de activación y conserva la alternativa local ante fallos. La carpeta utiliza un select nativo de las opciones existentes, con «Sin carpeta» al empezar sin carpetas.
+- En Commander se ocultan las cartas al alcanzar su límite entre comandante, principal y sideboard. Las básicas y las excepciones del texto Oracle siguen disponibles. El servidor filtra antes de paginar y el cliente oculta inmediatamente las cartas del borrador sin esperar al autoguardado; deshacer o retirar permite recuperarlas. El maybeboard no consume el límite real.
+- Se elimina la casilla duplicada de fuente; las reglas obligatorias de Commander dejan de aparecer como filtros deshabilitados y «No incluidas» es automático. Los filtros opcionales se muestran solo donde resultan aplicables. La portada conserva la órbita y el acceso a fichas al pulsar las cartas, retirando los controles, límite textual, botones inferiores y frase de la captura.
+- **107 pruebas de backend**, **21 de interfaz** y **15 recorridos Chromium** superados. Comprobación adicional de deshacer, ocultación antes del autoguardado y dos incorporaciones consecutivas de una básica. Ruff y compilación correctos; capturas de portada, alta manual y editor revisadas.
+
 ## Precios automáticos en segundo plano · 15 de noviembre de 2026
 
 - Comprobación al arrancar FastAPI y al abrir la interfaz, incluida la reapertura con servidor oculto existente. Ventana de 24 horas desde el último refresco completo, persistida en SQLite mediante Alembic `0007`; no se usa la fecha de una carta aislada. Espera de 5 minutos tras intentos fallidos y opción manual que permite reintentar inmediatamente.

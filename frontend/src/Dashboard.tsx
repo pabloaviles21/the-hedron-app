@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowUpRight, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { api } from "./api";
 import type { CollectionResult } from "./types";
 import CardDetailModal from "./components/CardDetailModal";
@@ -58,25 +57,6 @@ export default function Dashboard() {
           </span>
         </section>
       )}
-      {total > 0 && (
-        <p className="favorite-cap">
-          Hasta 12 favoritas en órbita.
-          {total > 12
-            ? " Tus favoritas anteriores se conservan; se muestran las primeras 12."
-            : ""}
-        </p>
-      )}
-      <div className="home-actions">
-        <Link className="button primary portal-button" to="/collection">
-          Entrar en mi colección <ArrowUpRight size={17} />
-        </Link>
-        <Link className="home-import" to="/import">
-          Importar desde ManaBox
-        </Link>
-      </div>
-      <p className="home-footnote">
-        Tu colección es más que un inventario. Es una historia de encuentros.
-      </p>
       {selected && (
         <CardDetailModal id={selected} onClose={() => setSelected(null)} />
       )}

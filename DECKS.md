@@ -66,3 +66,18 @@ La exportación **genérica** incluye el nombre como comentario y todas las zona
 ## Persistencia
 
 La migración Alembic `0003` añade mazos, entradas, asignaciones, instantáneas, previsualizaciones y consultas en caché. Las claves foráneas y restricciones se completan con validación transaccional de asignaciones y control de revisión. Se comparte el bloqueo de escritura con la importación/actualización de colección. El inventario conserva sus cantidades e identificadores y las pruebas usan directorios de datos separados.
+
+
+En Commander, el catálogo oculta automáticamente las cartas que ya han alcanzado
+su límite de copias, incluso antes del autoguardado. Se conservan las tierras
+básicas y las excepciones que permiten varias copias según el texto de la carta.
+El límite se cuenta por carta, entre comandante, principal y sideboard; el
+maybeboard no consume ese límite. Al retirar una carta o deshacer su incorporación,
+vuelve a estar disponible tras actualizar el catálogo. El filtrado se aplica antes
+de paginar los resultados.
+
+El selector de fuente distingue colección y catálogo sin una casilla duplicada.
+En Commander, legalidad e identidad son automáticas y no se muestran como casillas;
+tampoco se ofrece «No incluidas», porque ya se respeta el límite de copias. «Solo
+disponibles» aparece con la fuente de colección. En otros formatos se mantienen
+los filtros de legalidad y de cartas no incluidas cuando resultan aplicables.

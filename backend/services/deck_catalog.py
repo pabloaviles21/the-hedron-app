@@ -13,7 +13,7 @@ from backend.services.card_filters import (
     name_condition,
     treatment_condition,
 )
-from backend.services.deck_rules import commander_pair, eligible_commander
+from backend.services.deck_rules import commander_pair, copy_limit, eligible_commander
 from backend.services.decks import availability, card_info
 from backend.services.scryfall import scryfall, store
 from backend.services.search import collection
@@ -268,6 +268,22 @@ async def search(
         )
     if not_included:
         query = query.where(Card.id.not_in(present))
+    if deck.format == "commander" and zone != "maybe":
+        quantities = dict(
+            db.execute(
+                select(DeckEntry.card_id, func.sum(DeckEntry.quantity))
+                .where(
+                    DeckEntry.deck_id == deck.id, DeckEntry.zone != "maybe", DeckEntry.quantity > 0
+                )
+                .group_by(DeckEntry.card_id)
+            ).all()
+        )
+        full = []
+        for card in db.scalars(select(Card).where(Card.id.in_(quantities))):
+            limit, unknown = copy_limit(card.data, 1)
+            if not unknown and limit is not None and quantities[card.id] >= limit:
+                full.append(card.id)
+        query = query.where(Card.id.not_in(full))
     if commander_selection:
         # Evaluate explicit permissions and pair rules against Oracle data before pagination.
         line = func.coalesce(
@@ -306,7 +322,14 @@ async def search(
         )
     )
     return {
-        "items": [card_info(db, card, stock) for card in cards],
+        "items": [
+            {
+                **card_info(db, card, stock),
+                "copy_limit": copy_limit(card.data, 1)[0],
+                "copy_limit_unknown": copy_limit(card.data, 1)[1],
+            }
+            for card in cards
+        ],
         "total": total,
         "page": f.page,
         "has_more": has_more if remote else f.page * f.page_size < total,

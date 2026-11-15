@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play, ExternalLink } from "lucide-react";
 import type { CollectionCardData } from "../types";
 import HedronMark from "./HedronMark";
 import { CardImage } from "./CollectionCard";
@@ -43,21 +42,18 @@ export default function FavoritesCarousel({
   onOpen: (id: string) => void;
   modalOpen?: boolean;
 }) {
-  const [paused, setPaused] = useState(false),
-    [reduced, setReduced] = useState(false),
-    [overrideMotion, setOverrideMotion] = useState(false),
+  const [reduced, setReduced] = useState(false),
     [hidden, setHidden] = useState(document.hidden),
     [active, setActive] = useState(0);
   const orbit = useRef<HTMLDivElement>(null),
     phase = useRef(0),
     nearest = useRef(0);
-  const stopped = paused || (reduced && !overrideMotion) || hidden || modalOpen;
+  const stopped = reduced || hidden || modalOpen;
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReduced(preference.matches);
     const changed = () => {
       setReduced(preference.matches);
-      setOverrideMotion(false);
     };
     const visibility = () => setHidden(document.hidden);
     preference.addEventListener("change", changed);
@@ -152,28 +148,6 @@ export default function FavoritesCarousel({
         <span className="eyebrow">DEL CORAZÓN DE TU COLECCIÓN</span>
         <h2>{current?.name}</h2>
         <p>Algunas cartas nunca dejan de sorprenderte.</p>
-      </div>
-      <div className="carousel-controls">
-        <button
-          className="carousel-pause"
-          aria-label={stopped ? "Reanudar carrusel" : "Pausar carrusel"}
-          aria-pressed={stopped}
-          onClick={() => {
-            if (stopped) {
-              setPaused(false);
-              setOverrideMotion(true);
-            } else setPaused(true);
-          }}
-        >
-          {stopped ? <Play size={14} /> : <Pause size={14} />}
-        </button>
-        <button
-          className="open-orbit-card"
-          onClick={() => current && onOpen(current.id)}
-          aria-label="Abrir carta en primer plano"
-        >
-          Ver carta <ExternalLink size={12} />
-        </button>
       </div>
     </section>
   );

@@ -85,7 +85,7 @@ describe("The Hedron", () => {
         frames.clear();
         callbacks.forEach((callback) => callback(time));
       });
-    const { container } = render(
+    const { container, rerender } = render(
       <FavoritesCarousel
         cards={[card, { ...card, id: "second" }]}
         onOpen={vi.fn()}
@@ -102,11 +102,22 @@ describe("The Hedron", () => {
     );
     tick(32);
     expect(orbit.style.transform).not.toBe(beforeHover);
-    fireEvent.click(screen.getByLabelText("Pausar carrusel"));
+    rerender(
+      <FavoritesCarousel
+        cards={[card, { ...card, id: "second" }]}
+        onOpen={vi.fn()}
+        modalOpen
+      />,
+    );
     const paused = orbit.style.transform;
     tick(1000);
     expect(orbit.style.transform).toBe(paused);
-    fireEvent.click(screen.getByLabelText("Reanudar carrusel"));
+    rerender(
+      <FavoritesCarousel
+        cards={[card, { ...card, id: "second" }]}
+        onOpen={vi.fn()}
+      />,
+    );
     tick(1100);
     tick(1116);
     expect(orbit.style.transform).not.toBe(paused);
@@ -159,8 +170,8 @@ describe("The Hedron", () => {
       name: "Hay cartas que se quedan contigo.",
     });
     expect(
-      screen.getByRole("link", { name: "Entrar en mi colección" }),
-    ).toHaveAttribute("href", "/collection");
+      screen.queryByRole("link", { name: "Entrar en mi colección" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("Copias en colección")).not.toBeInTheDocument();
     expect(screen.queryByText("CADA CARTA, UN MUNDO")).not.toBeInTheDocument();
     expect(
@@ -188,7 +199,7 @@ describe("The Hedron", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("Valor estimado")).not.toBeInTheDocument();
   });
-  it("permite navegar y pausar el carrusel con movimiento reducido", () => {
+  it("permite abrir cartas y respeta el movimiento reducido sin controles inferiores", () => {
     motion(true);
     const open = vi.fn();
     render(
@@ -201,10 +212,10 @@ describe("The Hedron", () => {
       screen.getByRole("button", { name: "Ver favorita Sol Ring" }),
     );
     expect(open).toHaveBeenCalledWith("oracle");
-    expect(screen.getByLabelText("Reanudar carrusel")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(
+      screen.queryByLabelText("Reanudar carrusel"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Ver carta")).not.toBeInTheDocument();
     expect(
       screen.getByRole("region", { name: "Carrusel de cartas favoritas" }),
     ).toHaveClass("is-still");

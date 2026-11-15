@@ -20,6 +20,8 @@ export interface DeckCard {
   price: number | null;
   stock: Stock;
   is_basic?: boolean;
+  copy_limit?: number | null;
+  copy_limit_unknown?: boolean;
   data: Record<string, unknown>;
 }
 export interface DeckEntry extends DeckCard {

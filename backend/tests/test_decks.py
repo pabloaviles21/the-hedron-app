@@ -360,3 +360,52 @@ def test_catalog_printing_price_and_inventory_filters_use_matching_copies(client
     assert (
         len(first["items"]) == 1 and first["items"][0]["card_id"] != second["items"][0]["card_id"]
     )
+
+
+def test_commander_catalog_hides_full_cards_before_paging_and_restores_removed_cards(
+    client, csv_file
+):
+    from backend.database import Session
+    from backend.services.scryfall import store
+
+    import_csv(client, csv_file)
+    with Session() as db:
+        for id, name, line, text in [
+            ("leader", "Leader", "Legendary Creature — Human", ""),
+            ("basic", "Wastes", "Basic Land — Wastes", ""),
+            (
+                "many",
+                "Many Copies",
+                "Artifact",
+                "A deck can have any number of cards named Many Copies.",
+            ),
+            (
+                "nine",
+                "Nine Copies",
+                "Artifact",
+                "A deck can have up to nine cards named Nine Copies.",
+            ),
+        ]:
+            store(db, card_data(id, id, name, type_line=line, oracle_text=text))
+        db.commit()
+    rows = [
+        entry("leader", 1, "commander"),
+        entry(),
+        entry("basic", 20),
+        entry("many", 30),
+        entry("nine", 8),
+    ]
+    deck = save(client, create(client, "commander"), rows)
+    path = f"/api/decks/{deck['id']}/catalog?source=catalog"
+    result = client.get(path).json()
+    ids = {card["card_id"] for card in result["items"]}
+    assert {"o1", "leader"}.isdisjoint(ids)
+    assert {"basic", "many", "nine"} <= ids
+    assert client.get(path + "&page_size=1").json()["total"] == result["total"]
+    assert client.get(path + "&page_size=1").json()["items"]
+    deck = save(client, deck, [entry("leader", 1, "commander"), entry("nine", 9)])
+    ids = {card["card_id"] for card in client.get(path).json()["items"]}
+    assert "o1" in ids and "nine" not in ids
+    # Maybeboard candidates do not consume the singleton allowance of the actual deck.
+    save(client, deck, [entry("leader", 1, "commander"), entry("o1", 1, "maybe")])
+    assert "o1" in {card["card_id"] for card in client.get(path).json()["items"]}

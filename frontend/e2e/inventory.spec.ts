@@ -5,6 +5,13 @@ test("añadir copias físicas desde colección eligiendo impresión y atributos"
   request,
 }) => {
   const before = (await (await request.get("/api/stats")).json()).copies;
+  await page.route("**/api/inventory/catalog?**", async (route) => {
+    const url = new URL(route.request().url());
+    expect(url.searchParams.get("online")).toBe("true");
+    url.searchParams.set("online", "false");
+    const response = await request.get(url.toString());
+    await route.fulfill({ json: await response.json() });
+  });
   await page.goto("/collection");
   await page
     .getByRole("button", { name: "Añadir cartas", exact: true })
@@ -13,6 +20,9 @@ test("añadir copias físicas desde colección eligiendo impresión y atributos"
     name: "Añadir cartas a mi colección",
   });
   await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByRole("checkbox", { name: "Buscar también en Scryfall" }),
+  ).toHaveCount(0);
   expect(
     await dialog.evaluate((node) => {
       const r = node.getBoundingClientRect();
@@ -36,7 +46,7 @@ test("añadir copias físicas desde colección eligiendo impresión y atributos"
     .selectOption("es");
   await dialog
     .getByRole("combobox", { name: "Carpeta", exact: true })
-    .fill("E2E Manual");
+    .selectOption("Pruebas E2E");
   await page.mouse.move(0, 0);
   await page.screenshot({
     path: "test-results/inventory-addition.png",
@@ -52,7 +62,7 @@ test("añadir copias físicas desde colección eligiendo impresión y atributos"
   );
   const found = (
     await (
-      await request.get("/api/collection?folder=E2E%20Manual&language=es")
+      await request.get("/api/collection?folder=Pruebas%20E2E&language=es")
     ).json()
   ).items;
   expect(found[0].matched).toBe(2);
@@ -60,13 +70,11 @@ test("añadir copias físicas desde colección eligiendo impresión y atributos"
   const csv =
     "Name,Quantity,Set code,Collector number,Foil,Language,Condition,Binder Name,Binder Type\nSol Ring,3,cmm,410,normal,en,near_mint,Pruebas E2E,collection\nSol Ring,1,c21,263,normal,en,near_mint,Pruebas E2E,collection";
   await page.goto("/import");
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "preserve-manual.csv",
-      mimeType: "text/csv",
-      buffer: Buffer.from(csv),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "preserve-manual.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv),
+  });
   await page
     .getByRole("button", { name: "Previsualizar importación", exact: true })
     .click();
@@ -88,7 +96,7 @@ test("añadir copias físicas desde colección eligiendo impresión y atributos"
   );
   // Absorb test additions into a CSV, then remove them from the isolated fixture.
   for (const content of [
-    csv + "\nSol Ring,2,cmm,410,normal,es,near_mint,E2E Manual,collection",
+    csv + "\nSol Ring,2,cmm,410,normal,es,near_mint,Pruebas E2E,collection",
     csv,
   ]) {
     const preview = await (

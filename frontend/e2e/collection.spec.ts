@@ -223,8 +223,12 @@ test("órbita continua con cinco favoritas, pausa y cabecera simplificada", asyn
         }),
     );
   expect(new Set(samples).size).toBeGreaterThan(5);
-  await page.getByLabel("Pausar carrusel").click();
-  await expect(carousel).toHaveAttribute("data-motion", "paused");
+  await expect(page.getByLabel("Pausar carrusel")).toHaveCount(0);
+  await expect(
+    page.locator(
+      ".home-actions, .home-footnote, .favorite-cap, .carousel-controls",
+    ),
+  ).toHaveCount(0);
   await page.screenshot({
     path: "test-results/hedron-carousel-fixture.png",
     fullPage: true,
@@ -239,7 +243,6 @@ test("órbita continua con cinco favoritas, pausa y cabecera simplificada", asyn
     path: "test-results/hedron-carousel-fixture-mobile.png",
     fullPage: true,
   });
-  await page.getByLabel("Reanudar carrusel").click();
   await expect(carousel).toHaveAttribute("data-motion", "running");
 });
 

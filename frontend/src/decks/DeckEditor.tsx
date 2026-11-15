@@ -36,6 +36,7 @@ import { CardImage } from "../components/CollectionCard";
 import CardDetailModal from "../components/CardDetailModal";
 import Filters from "../components/Filters";
 import { useDeckEditor } from "./useDeckEditor";
+import { commanderCanAdd } from "./catalogRules";
 import {
   zones,
   states,
@@ -89,7 +90,6 @@ function Editor({ id }: { id: string }) {
     [filters, setFilters] = useState(new URLSearchParams()),
     [page, setPage] = useState(1),
     [legal, setLegal] = useState(false),
-    [compatible, setCompatible] = useState(false),
     [available, setAvailable] = useState(false),
     [notIncluded, setNotIncluded] = useState(false),
     [showFilters, setShowFilters] = useState(false);
@@ -197,11 +197,11 @@ function Editor({ id }: { id: string }) {
       String(source === "catalog" && online && search.trim().length >= 2),
     );
     p.set("legal", String(isCommander || legal));
-    p.set("compatible", String(isCommander || compatible));
+    p.set("compatible", String(isCommander));
     p.set("zone", targetZone);
     p.set("guided", "true");
-    p.set("available", String(available));
-    p.set("not_included", String(notIncluded));
+    p.set("available", String(source === "collection" && available));
+    p.set("not_included", String(!isCommander && notIncluded));
     return p.toString();
   }, [
     filters,
@@ -210,7 +210,6 @@ function Editor({ id }: { id: string }) {
     online,
     search,
     legal,
-    compatible,
     available,
     notIncluded,
     isCommander,
@@ -228,6 +227,11 @@ function Editor({ id }: { id: string }) {
       }>("/decks/" + id + "/catalog?" + queryString),
     enabled: !!model.remote && !commanderPending,
   });
+  const catalogCards = (catalog.data?.items || []).filter(
+    (card) =>
+      !isCommander ||
+      commanderCanAdd(card, model.draft?.entries || [], targetZone),
+  );
   if (model.remote)
     for (const entry of model.remote.entries)
       info.current[entry.card_id] = entry;
@@ -298,6 +302,11 @@ function Editor({ id }: { id: string }) {
     if (commanderPending) return;
     info.current[card.card_id] = card;
     model.edit((d) => {
+      if (
+        d.format === "commander" &&
+        !commanderCanAdd(card, d.entries, targetZone)
+      )
+        return d;
       const found = d.entries.find(
         (e) => e.card_id === card.card_id && e.zone === targetZone,
       );
@@ -710,35 +719,21 @@ function Editor({ id }: { id: string }) {
               </button>
             </header>
             <div className="deck-catalog-flags">
-              <label className="radio-row">
-                <input
-                  type="checkbox"
-                  checked={source === "collection"}
-                  onChange={(e) => {
-                    setSource(e.target.checked ? "collection" : "catalog");
-                    setPage(1);
-                  }}
-                />
-                Solo cartas que poseo
-              </label>
               {[
-                [isCommander || legal, setLegal, "Legales en el formato"],
-                [
-                  isCommander || compatible,
-                  setCompatible,
-                  "Identidad del comandante",
-                ],
-                [available, setAvailable, "Solo disponibles"],
-                [notIncluded, setNotIncluded, "No incluidas"],
+                ...(!isCommander && model.draft?.format !== "custom"
+                  ? [[legal, setLegal, "Legales en el formato"]]
+                  : []),
+                ...(source === "collection"
+                  ? [[available, setAvailable, "Solo disponibles"]]
+                  : []),
+                ...(!isCommander
+                  ? [[notIncluded, setNotIncluded, "No incluidas"]]
+                  : []),
               ].map(([value, setter, label]) => (
                 <label className="radio-row" key={String(label)}>
                   <input
                     type="checkbox"
                     checked={value as boolean}
-                    disabled={
-                      isCommander &&
-                      (setter === setLegal || setter === setCompatible)
-                    }
                     onChange={(e) => {
                       (setter as (value: boolean) => void)(e.target.checked);
                       setPage(1);
@@ -767,7 +762,7 @@ function Editor({ id }: { id: string }) {
                   ? "Primero elige tu comandante. Solo se muestran cartas que pueden liderar el mazo."
                   : targetZone === "commander"
                     ? "Elige un segundo comandante compatible, si las reglas de tu comandante lo permiten."
-                    : "Solo se muestran cartas legales en Commander y compatibles con la identidad de tu comandante."}
+                    : "Solo se muestran cartas legales de la identidad de tu comandante. Las cartas incluidas se ocultan al alcanzar su límite de copias; las básicas siguen disponibles."}
               </p>
             )}
             {source === "catalog" && (
@@ -793,9 +788,9 @@ function Editor({ id }: { id: string }) {
                 <p className="error" role="alert">
                   {catalog.error.message}
                 </p>
-              ) : catalog.data?.items.length ? (
+              ) : catalogCards.length ? (
                 <div className="deck-catalog-grid">
-                  {catalog.data.items.map((card) => (
+                  {catalogCards.map((card) => (
                     <article
                       className="catalog-tile"
                       key={card.card_id}
@@ -845,7 +840,7 @@ function Editor({ id }: { id: string }) {
                       : targetZone === "commander"
                         ? "No hay un segundo comandante compatible con esta selección."
                         : "No hay cartas legales de esta identidad con los filtros actuales. Cambia la búsqueda o la fuente de cartas."
-                    : "No hay cartas con estos filtros. Puedes desactivar legalidad o identidad para explorar opciones."}
+                    : "No hay cartas con estos filtros. Cambia la búsqueda, los filtros o la fuente de cartas."}
                 </div>
               )}
             </div>

@@ -26,7 +26,6 @@ export default function AddCollectionCards({
   const client = useQueryClient();
   const [search, setSearch] = useState(""),
     [q, setQ] = useState(""),
-    [online, setOnline] = useState(false),
     [page, setPage] = useState(1),
     [selected, setSelected] = useState<PrintingChoice | null>(null),
     [quantity, setQuantity] = useState(1),
@@ -48,8 +47,19 @@ export default function AddCollectionCards({
     queryKey: ["options"],
     queryFn: () => api<FilterOptions>("/filters/options"),
   });
+  const folders = options.data?.folders.length
+    ? options.data.folders
+    : ["Sin carpeta"];
+  useEffect(() => {
+    if (
+      options.data?.folders.length &&
+      !options.data.folders.includes(folder)
+    ) {
+      setFolder(options.data.folders[0]);
+    }
+  }, [options.data, folder]);
   const catalog = useQuery({
-    queryKey: ["inventory-catalog", q, online, page],
+    queryKey: ["inventory-catalog", q, true, page],
     queryFn: () =>
       api<{
         items: PrintingChoice[];
@@ -59,7 +69,7 @@ export default function AddCollectionCards({
         "/inventory/catalog?" +
           new URLSearchParams({
             q,
-            online: String(online),
+            online: "true",
             page: String(page),
           }),
       ),
@@ -136,20 +146,9 @@ export default function AddCollectionCards({
               placeholder="Nombre de la carta…"
             />
           </label>
-          <label className="radio-row">
-            <input
-              type="checkbox"
-              checked={online}
-              onChange={(e) => {
-                setOnline(e.target.checked);
-                setPage(1);
-              }}
-            />
-            Buscar también en Scryfall
-          </label>
           <p className="muted">
-            La búsqueda local usa las impresiones guardadas. Activa Scryfall si
-            falta tu carta o expansión.
+            Buscamos en Scryfall para encontrar cartas e impresiones nuevas. Si
+            no hay conexión, se muestran las impresiones guardadas disponibles.
           </p>
           {q.length < 2 ? (
             <p className="muted">Escribe al menos dos caracteres.</p>
@@ -187,8 +186,7 @@ export default function AddCollectionCards({
               </div>
               {!catalog.data?.items.length && (
                 <p className="muted">
-                  No hay impresiones coincidentes. Prueba otro nombre o activa
-                  Scryfall.
+                  No hay impresiones coincidentes. Prueba otro nombre.
                 </p>
               )}
               <div className="pagination">
@@ -332,18 +330,17 @@ export default function AddCollectionCards({
             </label>
             <label className="inventory-folder">
               Carpeta
-              <input
-                maxLength={150}
-                list="addition-folders"
+              <select
                 value={folder}
-                disabled={busy}
+                disabled={busy || options.isPending}
                 onChange={(e) => setFolder(e.target.value)}
-              />
-              <datalist id="addition-folders">
-                {options.data?.folders.map((f) => (
-                  <option key={f} value={f} />
+              >
+                {folders.map((f) => (
+                  <option key={f} value={f}>
+                    {f}
+                  </option>
                 ))}
-              </datalist>
+              </select>
             </label>
           </div>
           <p className="muted">

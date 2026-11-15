@@ -61,16 +61,49 @@ test("Commander elige primero líder y después cartas legales de su identidad",
       name: "Identidad del comandante",
       exact: true,
     }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("checkbox", { name: "Solo cartas que poseo", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("checkbox", { name: "Legales en el formato", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("checkbox", { name: "No incluidas", exact: true }),
+  ).toHaveCount(0);
   await page
     .getByRole("button", { name: "Añadir E2E Spark", exact: true })
     .click();
+  await expect(
+    page.getByRole("button", { name: "Añadir E2E Spark", exact: true }),
+  ).toHaveCount(0, { timeout: 500 });
   await expect
     .poll(
       async () =>
         (await (await request.get("/api/decks/" + deck.id)).json()).main_count,
     )
     .toBe(1);
+  await page.getByRole("button", { name: "Deshacer", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Añadir E2E Spark", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Añadir E2E Spark", exact: true })
+    .click();
+  const basic = page.getByRole("button", {
+    name: "Añadir E2E Basic Island",
+    exact: true,
+  });
+  await basic.click();
+  await expect(basic).toBeVisible();
+  await basic.click();
+  await expect(basic).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        (await (await request.get("/api/decks/" + deck.id)).json()).main_count,
+    )
+    .toBe(3);
   await page.mouse.move(0, 0);
   await page.screenshot({
     path: "test-results/deck-guided-wide.png",
