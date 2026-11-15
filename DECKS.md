@@ -89,3 +89,11 @@ añadir una carta no reconstruye la cuadrícula. Si falla una recarga en segundo
 se mantienen el catálogo anterior y el borrador, con un aviso para reintentar. Una
 pérdida de conexión con el servidor local se identifica como tal, sin atribuirla a
 Scryfall. Las búsquedas que se cancelan al cambiar filtros no muestran un error.
+
+
+Las búsquedas de básicas admiten singular y plural en castellano: «Llanura» o
+«Llanuras», «Isla» o «Islas», «Montaña» o «Montañas», etc., además de las variantes
+nevadas. Los nombres se relacionan con Plains, Island y demás nombres canónicos;
+no es necesario tener copias físicas, pero sus metadatos deben estar en la caché.
+Si falta una básica, búscala una vez en el catálogo con Scryfall activado para
+incorporar sus metadatos; eso no añade cantidades a la colección.

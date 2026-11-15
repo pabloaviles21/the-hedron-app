@@ -4,6 +4,73 @@ from backend.database import Session
 from backend.services.scryfall import store
 
 
+def test_jeskai_commander_can_find_plural_plains_and_add_repeated_unowned_basics(client):
+    from backend.services.card_filters import basic_aliases
+
+    with Session() as db:
+        for id, name, line, colors in [
+            (
+                "kilo-fixture",
+                "Kilo Fixture",
+                "Legendary Artifact Creature — Robot",
+                ["W", "U", "R"],
+            ),
+            ("plains-fixture", "Plains", "Basic Land — Plains", ["W"]),
+            ("snow-plains-fixture", "Snow-Covered Plains", "Basic Snow Land — Plains", ["W"]),
+            ("forest-fixture", "Forest", "Basic Land — Forest", ["G"]),
+        ]:
+            data = card_data(id + "-p", id, name, type_line=line, colors=colors)
+            if "Basic" in line:
+                data["colors"] = []
+            store(db, data)
+        db.commit()
+    deck = client.post("/api/decks", json={"name": "Kilo regression", "format": "commander"}).json()
+    result = client.put(
+        f"/api/decks/{deck['id']}",
+        json={
+            "name": deck["name"],
+            "format": "commander",
+            "revision": deck["revision"],
+            "entries": [{"card_id": "kilo-fixture", "zone": "commander", "quantity": 1}],
+        },
+    )
+    assert result.status_code == 200
+    deck = result.json()
+    for source in ["collection", "catalog"]:
+        for q in ["Llanura", "Llanuras", "LLANURAS", "Plains"]:
+            result = client.get(
+                f"/api/decks/{deck['id']}/catalog",
+                params={"source": source, "q": q, "available": True},
+            ).json()
+            assert {card["name"] for card in result["items"]} == {"Plains", "Snow-Covered Plains"}
+            assert all(card["is_basic"] and card["copy_limit"] is None for card in result["items"])
+        assert (
+            client.get(
+                f"/api/decks/{deck['id']}/catalog", params={"source": source, "q": "Bosques"}
+            ).json()["total"]
+            == 0
+        )
+    result = client.put(
+        f"/api/decks/{deck['id']}",
+        json={
+            "name": deck["name"],
+            "format": "commander",
+            "revision": deck["revision"],
+            "entries": [
+                {"card_id": "kilo-fixture", "zone": "commander", "quantity": 1},
+                {"card_id": "plains-fixture", "zone": "main", "quantity": 30},
+            ],
+        },
+    )
+    assert result.status_code == 200
+    assert not any(
+        error["code"] in {"identity", "copies"} for error in result.json()["validation"]["errors"]
+    )
+    assert basic_aliases("Montañas", exact=True) == ["Mountain", "Snow-Covered Mountain"]
+    assert basic_aliases("Llanuras nevadas", exact=True) == ["Snow-Covered Plains"]
+    assert client.get("/api/stats").json()["copies"] == 0
+
+
 def test_spanish_basic_land_queries_work_without_stock_and_respect_identity(client, csv_file):
     import_csv(client, csv_file)
     with Session() as db:

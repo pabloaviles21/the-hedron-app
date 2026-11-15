@@ -1,5 +1,11 @@
 # Validación del MVP v0.1
 
+## Llanuras para Kilo y plurales de básicas · 15 de noviembre de 2026
+
+- La identidad guardada de Kilo es blanca/azul/roja; el bloqueo no se debía al color. Faltaba Plains en la caché y los alias solo contemplaban el singular en castellano. Se reconocen también plurales, mayúsculas, tildes y variantes nevadas, sin duplicar nombres canónicos en la consulta externa.
+- Completados los metadatos del catálogo de básicas desde Scryfall sin incorporar cantidades ni entradas a mazos. los totales físicos se conservan.
+- **111 pruebas de backend** superadas y Ruff correcto. Regresión con comandante de identidad blanca/azul/roja, fuentes colección/catálogo, singular/plural/inglés, «Solo disponibles», básicas de color prohibido excluidas y 30 Llanuras virtuales sin stock físico.
+
 ## Wants conectado y catálogo estable al guardar · 15 de noviembre de 2026
 
 - Wants consulta Scryfall automáticamente sin casilla, con resultados locales como alternativa ante fallo de red. Se comprueba añadir una impresión no poseída sin modificar inventario.

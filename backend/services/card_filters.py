@@ -18,6 +18,17 @@ BASIC_ALIASES = {
     "pantano nevado": "Snow-Covered Swamp",
     "montana nevada": "Snow-Covered Mountain",
     "bosque nevado": "Snow-Covered Forest",
+    "llanuras": "Plains",
+    "islas": "Island",
+    "pantanos": "Swamp",
+    "montanas": "Mountain",
+    "bosques": "Forest",
+    "yermo": "Wastes",
+    "llanuras nevadas": "Snow-Covered Plains",
+    "islas nevadas": "Snow-Covered Island",
+    "pantanos nevados": "Snow-Covered Swamp",
+    "montanas nevadas": "Snow-Covered Mountain",
+    "bosques nevados": "Snow-Covered Forest",
 }
 
 
@@ -29,7 +40,9 @@ def basic_aliases(query, exact=False):
     )
     if len(folded) < 3 or exact and folded not in BASIC_ALIASES:
         return []
-    return [name for alias, name in BASIC_ALIASES.items() if alias.startswith(folded)]
+    return list(
+        dict.fromkeys(name for alias, name in BASIC_ALIASES.items() if alias.startswith(folded))
+    )
 
 
 def name_condition(name, data, query):
