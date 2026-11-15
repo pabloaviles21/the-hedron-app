@@ -545,7 +545,7 @@ function Editor({ id }: { id: string }) {
             <option value="draft">Borrador</option>
             <option value="building">En construcción</option>
             {d.status === "assembled" && (
-              <option value="assembled">Montado · con asignaciones</option>
+              <option value="assembled">Montado</option>
             )}
           </select>
         </label>
@@ -572,7 +572,7 @@ function Editor({ id }: { id: string }) {
           disabled={busy}
           onClick={() => operation(async () => setAssign(true))}
         >
-          Elegir copias físicas
+          {d.status === "assembled" ? "Revisar montaje" : "Montar mazo"}
         </button>
         <details className="deck-export">
           <summary>

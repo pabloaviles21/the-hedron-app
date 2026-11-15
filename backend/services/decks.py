@@ -260,10 +260,18 @@ def view(db, deck, include_lands=False):
     for row in allocations:
         allocated[row["entry_id"]] += row["quantity"]
     complete = (
-        bool(entries)
-        and all(allocated[e["id"]] == e["quantity"] for e in entries if e["zone"] != "maybe")
+        any(e["zone"] != "maybe" for e in entries)
+        and all(
+            allocated[e["id"]] == e["quantity"]
+            for e in entries
+            if e["zone"] != "maybe" and not e["is_basic"]
+        )
         and all(not a["conflict"] for a in allocations)
-        and all(allocated[e["id"]] == e["quantity"] for e in entries if allocated[e["id"]])
+        and all(
+            allocated[e["id"]] == e["quantity"]
+            for e in entries
+            if allocated[e["id"]] and not e["is_basic"]
+        )
     )
     physical_conflict = (
         any(a["conflict"] for a in allocations)
@@ -449,11 +457,16 @@ def save_allocations(db, deck, request):
         if entry_used[entry.id] > entry.quantity:
             raise HTTPException(422, "No puedes asignar más copias que las incluidas en la lista.")
     if request.assemble and (
-        not entries or any(entry_used[id] != e.quantity for id, e in entries.items())
+        not entries
+        or any(
+            entry_used[id] != e.quantity
+            for id, e in entries.items()
+            if not is_basic(db.get(Card, e.card_id).data)
+        )
     ):
         raise HTTPException(
             409,
-            "Asigna todas las cartas de las zonas de juego antes de marcar el mazo como montado.",
+            "Faltan copias disponibles para montar el mazo. Las tierras básicas no requieren reserva.",
         )
     db.execute(delete(Allocation).where(Allocation.deck_id == deck.id))
     db.add_all(

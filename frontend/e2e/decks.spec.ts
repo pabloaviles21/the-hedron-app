@@ -240,10 +240,14 @@ test("biblioteca, editor visual, autoguardado, zonas, reserva y exportación", a
     path: "test-results/deck-vertical.png",
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Elegir copias físicas" }).click();
+  await page.getByRole("button", { name: "Montar mazo", exact: true }).click();
   const physical = page.getByRole("dialog");
   await expectCentered(physical);
-  await physical.locator('input[max="2"]').fill("2");
+  await expect(
+    physical.getByText("Tienes las copias necesarias.", { exact: false }),
+  ).toBeVisible();
+  await expect(physical.locator("input").first()).not.toBeVisible();
+  await page.screenshot({ path: "test-results/deck-auto-assembly.png" });
   await physical.getByRole("button", { name: "Marcar como montado" }).click();
   await expect(page.locator(".deck-save-state .deck-status")).toHaveText(
     "Montado",

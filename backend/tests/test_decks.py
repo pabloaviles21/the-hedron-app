@@ -106,6 +106,46 @@ def test_assignment_is_atomic_and_inventory_quantities_unchanged(client, csv_fil
     assert client.get("/api/stats").json()["copies"] == 8
 
 
+def test_assembly_ignores_basic_reservations_but_requires_every_nonbasic(client, csv_file):
+    from backend.database import Session
+    from backend.services.scryfall import store
+
+    import_csv(client, csv_file)
+    with Session() as db:
+        store(db, card_data("basic-p", "basic", "Plains", type_line="Basic Land — Plains"))
+        store(db, card_data("land-p", "land", "Nonbasic", type_line="Land — Plains"))
+        db.commit()
+    d = save(client, create(client), [entry(qty=2), entry("basic", 30), entry("o2", 10, "maybe")])
+    item = next(
+        o for o in client.get(f"/api/decks/{d['id']}/inventory").json() if o["quantity"] == 2
+    )
+    missing = client.post(
+        f"/api/decks/{d['id']}/allocations",
+        json={"revision": d["revision"], "assemble": True, "allocations": []},
+    )
+    assert missing.status_code == 409
+    mounted = client.post(
+        f"/api/decks/{d['id']}/allocations",
+        json={
+            "revision": d["revision"],
+            "assemble": True,
+            "allocations": [
+                {
+                    "entry_id": next(e["id"] for e in d["entries"] if e["card_id"] == "o1"),
+                    "item_id": item["item_id"],
+                    "quantity": 2,
+                }
+            ],
+        },
+    )
+    assert mounted.status_code == 200, mounted.text
+    mounted = mounted.json()
+    assert mounted["status"] == "assembled" and mounted["complete_allocation"]
+    changed = save(client, mounted, [entry(qty=2), entry("basic", 30), entry("land")])
+    assert changed["physical_conflict"] and not changed["complete_allocation"]
+    assert client.get("/api/stats").json()["copies"] == 8
+
+
 def test_manabox_reimport_preserves_ids_and_flags_removed_allocations(client, csv_file):
     import_csv(client, csv_file)
     d = save(client, create(client), [entry(qty=2)])

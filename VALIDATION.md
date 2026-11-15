@@ -1,5 +1,11 @@
 # Validación del MVP v0.1
 
+## Montaje simplificado y reservas automáticas · 15 de noviembre de 2026
+
+- «Montar mazo» propone automáticamente copias, conserva primero reservas válidas y prioriza después la impresión elegida. El detalle manual queda plegado y los faltantes permiten guardar el avance. No hay escrituras hasta confirmar; las reservas de otros mazos se respetan y se vuelve a validar todo en la transacción.
+- Las básicas, incluidas las nevadas, dejan de bloquear Montado sin generar inventario ni reservas ficticias. Las no básicas siguen exigiendo copias físicas para todas las zonas de juego, con reparto compartido entre zonas; el maybeboard queda fuera.
+- **112 pruebas de backend**, **28 de interfaz** y **17 recorridos Chromium** superados; Ruff y compilación correctos. Regresiones de impresión preferida, conservación y reparación de reservas, stock compartido y ocupado por otros mazos, montaje con básicas sin stock, rechazo de no básicas sin reserva y confirmación desde la ventana con detalle plegado.
+
 ## Llanuras para Kilo y plurales de básicas · 15 de noviembre de 2026
 
 - La identidad guardada de Kilo es blanca/azul/roja; el bloqueo no se debía al color. Faltaba Plains en la caché y los alias solo contemplaban el singular en castellano. Se reconocen también plurales, mayúsculas, tildes y variantes nevadas, sin duplicar nombres canónicos en la consulta externa.

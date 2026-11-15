@@ -343,13 +343,14 @@ def test_basic_lands_bypass_virtual_stock_filters_but_nonbasics_do_not(client, c
     assert not any(e["code"] == "copies" for e in saved["validation"]["errors"])
     assert client.get("/api/stats").json()["copies"] == 8
     assert client.get("/api/collection?q=Snow").json()["total"] == 0
-    assert (
-        client.post(
-            f"/api/decks/{d['id']}/allocations",
-            json={"revision": saved["revision"], "assemble": True, "allocations": []},
-        ).status_code
-        == 409
+    assembled = client.post(
+        f"/api/decks/{d['id']}/allocations",
+        json={"revision": saved["revision"], "assemble": True, "allocations": []},
     )
+    assert assembled.status_code == 200, assembled.text
+    assert assembled.json()["status"] == "assembled"
+    assert assembled.json()["complete_allocation"] and not assembled.json()["allocations"]
+    assert client.get("/api/stats").json()["copies"] == 8
 
 
 def test_only_basic_shortages_are_complete_but_unowned_nonbasic_land_still_blocks(client, csv_file):
