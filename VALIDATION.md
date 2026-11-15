@@ -1,5 +1,12 @@
 # Validación del MVP v0.1
 
+## Apagado desde la barra lateral · 15 de noviembre de 2026
+
+- Sustituido el bloque informativo inferior por «Apagar The Hedron», con confirmación, aviso si hay operaciones en curso y pantalla final. Disponible también como icono en móvil. Los créditos se conservan en Ajustes.
+- Nuevo arranque `python -m backend.serve` compartido por el acceso directo y los scripts de inicio. El apagado usa el cierre ordenado de Uvicorn, termina el servidor y permite salir a sus lanzadores; `start.bat` no mantiene abierta una pausa tras un cierre correcto. No se busca ni se termina ningún otro proceso del sistema.
+- Control limitado al host local, con validación de origen y autorización aleatoria por sesión. Se rechazan escrituras nuevas después de aceptar el apagado y se rechaza la petición si hay una escritura activa. El refresco de precios se cancela mediante el cierre de la aplicación, conservando lo ya guardado.
+- **110 pruebas de backend**, **21 de interfaz** y **16 recorridos Chromium** superados; Ruff y compilación correctos. El test real inicia un proceso aislado, solicita el cierre, comprueba su salida correcta y la liberación del puerto, y vuelve a abrir la misma base conservando un registro guardado. Probados origen ajeno, sesión incorrecta, doble apagado, rechazo durante escritura, cancelación del diálogo y cierre visual móvil. Capturas revisadas.
+
 ## Alta manual, catálogo Commander y portada · 15 de noviembre de 2026
 
 - El alta manual consulta Scryfall sin casilla de activación y conserva la alternativa local ante fallos. La carpeta utiliza un select nativo de las opciones existentes, con «Sin carpeta» al empezar sin carpetas.

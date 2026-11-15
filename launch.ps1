@@ -28,7 +28,7 @@ try {
     }
     if (-not $health) {
         if ($CheckOnly) { throw 'The Hedron no está abierto.' }
-        $server = Start-Process -FilePath $python -ArgumentList '-m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --workers 1' -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -RedirectStandardOutput (Join-Path $dataPath 'server-stdout.log') -RedirectStandardError (Join-Path $dataPath 'server-stderr.log') -PassThru
+        $server = Start-Process -FilePath $python -ArgumentList '-m backend.serve --host 127.0.0.1 --port 8000' -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -RedirectStandardOutput (Join-Path $dataPath 'server-stdout.log') -RedirectStandardError (Join-Path $dataPath 'server-stderr.log') -PassThru
         $deadline = (Get-Date).AddSeconds(45)
         do {
             Start-Sleep -Milliseconds 500

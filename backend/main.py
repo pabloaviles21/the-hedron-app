@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session as DBSession
@@ -39,6 +39,7 @@ from backend.schemas import (
     SyncStatus,
 )
 from backend.services import imports
+from backend.services import runtime as runtime_service
 from backend.services.preferences import active_preferences
 from backend.services.price_refresh import price_refresh
 from backend.services.search import collection, image
@@ -74,6 +75,20 @@ async def lifespan(app):
 app = FastAPI(title="The Hedron", version="0.1.0", lifespan=lifespan)
 app.include_router(inventory_router)
 app.include_router(wants_router)
+app.include_router(runtime_service.router)
+
+
+@app.middleware("http")
+async def reject_writes_while_stopping(request, call_next):
+    if (
+        runtime_service.runtime.stopping
+        and request.method not in {"GET", "HEAD", "OPTIONS"}
+        and request.url.path != "/api/runtime/shutdown"
+    ):
+        return JSONResponse(status_code=503, content={"detail": "The Hedron se está apagando."})
+    return await call_next(request)
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],

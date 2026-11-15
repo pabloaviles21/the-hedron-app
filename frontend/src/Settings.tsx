@@ -120,6 +120,13 @@ export default function Settings() {
           Los precios en euros son orientativos, no una tasación. Los acabados
           sin precio específico aparecen como desconocidos.
         </p>
+        <p className="muted">
+          Datos e imágenes de{" "}
+          <a href="https://scryfall.com" target="_blank" rel="noreferrer">
+            Scryfall
+          </a>
+          . Proyecto personal no afiliado a Wizards of the Coast.
+        </p>
       </section>
     </>
   );

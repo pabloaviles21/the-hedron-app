@@ -1,11 +1,10 @@
 import { NavLink, Route, Routes, Link, useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   House,
   Library,
   Upload,
   Settings as SettingsIcon,
-  ArrowUpRight,
   Layers3,
   ShoppingBag,
 } from "lucide-react";
@@ -18,6 +17,7 @@ import DeckLibrary from "./decks/DeckLibrary";
 import DeckEditor from "./decks/DeckEditor";
 import Wants from "./wants/Wants";
 import PriceRefreshNotice from "./components/PriceRefreshNotice";
+import ShutdownButton, { type PowerState } from "./components/ShutdownButton";
 function RouteScrollReset() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -27,6 +27,25 @@ function RouteScrollReset() {
 }
 export default function App() {
   const editingDeck = /^\/decks\/[^/]+$/.test(useLocation().pathname);
+  const [power, setPower] = useState<PowerState>("on");
+  if (power !== "on")
+    return (
+      <main className="shutdown-screen" role="status">
+        <HedronMark />
+        <h1>
+          {power === "off"
+            ? "The Hedron está apagado"
+            : power === "waiting"
+              ? "El apagado tarda más de lo esperado"
+              : "Apagando The Hedron…"}
+        </h1>
+        <p>
+          {power === "off"
+            ? "Puedes cerrar esta pestaña. Para volver, abre el acceso directo del escritorio."
+            : "Se están cerrando las conexiones y guardando las operaciones terminadas."}
+        </p>
+      </main>
+    );
   return (
     <div className={`app-shell${editingDeck ? " deck-focus" : ""}`}>
       <RouteScrollReset />
@@ -61,18 +80,8 @@ export default function App() {
             Estadísticas <small>Próximamente</small>
           </p>
         </div>
-        <div className="sidebar-footer">
-          <div className="local-status">
-            <i />
-            Tu colección, en local
-          </div>
-          <p>
-            Datos e imágenes de{" "}
-            <a href="https://scryfall.com" target="_blank" rel="noreferrer">
-              Scryfall <ArrowUpRight size={11} />
-            </a>
-          </p>
-          <small>No afiliado a Wizards of the Coast.</small>
+        <div className="sidebar-footer power-footer">
+          <ShutdownButton onState={setPower} />
         </div>
       </aside>
       <main>

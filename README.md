@@ -42,6 +42,17 @@ de Playwright instalado y `PLAYWRIGHT_BROWSERS_PATH` configurado si procede.
 
 Abre [http://127.0.0.1:8000](http://127.0.0.1:8000). El mismo servidor sirve la API y el frontend compilado. `Ctrl+C` cierra el servidor. Reiniciarlo conserva la colección. Solo escucha en localhost y admite una instancia por directorio de datos; no uses varios workers.
 
+El botón **Apagar The Hedron**, al pie de la barra lateral, sustituye el bloque
+informativo anterior. Solicita confirmación y cierra ordenadamente el servidor y
+su lanzador; `start.bat` también termina al cerrar correctamente, sin quedarse en
+una pausa. Si hay una escritura en curso, el apagado se rechaza hasta que termine.
+El refresco de precios en segundo plano se cancela conservando los lotes ya
+guardados. Se muestra una pantalla de apagado y puedes volver mediante el acceso
+directo. Termina los cambios pendientes en otras pestañas antes de apagar.
+El botón requiere iniciar mediante el acceso directo, `start.bat`, `start.ps1` o
+`python -m backend.serve`; un arranque directo con Uvicorn no expone ese control.
+Los créditos de Scryfall y Wizards se encuentran en Ajustes.
+
 Para cambiar el almacenamiento, copia `.env.example` a `.env` y define `MTG_DATA_DIR` con un directorio local. Sin configuración, los datos se guardan en `data/` junto al código. No hay secretos ni servicios externos obligatorios.
 
 La actualización de precios se comprueba al arrancar el servidor y al abrir la
@@ -68,7 +79,7 @@ cd frontend
 npm ci
 npm run build
 cd ..
-.\.venv\Scripts\python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --workers 1
+.\.venv\Scripts\python -m backend.serve --host 127.0.0.1 --port 8000
 ```
 
 En desarrollo, ejecuta el backend como arriba y, en otra terminal, `cd frontend; npm run dev`. Abre [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite redirige `/api` al backend. Las migraciones Alembic se aplican automáticamente en cada arranque. Tras cambios del frontend, vuelve a ejecutar `npm run build` para actualizar la versión servida por FastAPI.
@@ -176,6 +187,8 @@ Documentación interactiva: [OpenAPI / Swagger](http://127.0.0.1:8000/docs).
 | Endpoint | Uso |
 | --- | --- |
 | `GET /api/health` | Estado, versión, ruta y última importación |
+| `GET /api/runtime/status` | Disponibilidad del apagado y autorización temporal de esta sesión local |
+| `POST /api/runtime/shutdown` | Apagado ordenado; exige origen local y autorización de sesión, rechaza escrituras activas |
 | `GET /api/collection` | Grupos filtrados y paginados |
 | `GET /api/cards/{oracle_id}` | Detalles y copias poseídas |
 | `POST /api/cards/{oracle_id}/favorite` | JSON: favorite (true/false), preferencia idempotente |
