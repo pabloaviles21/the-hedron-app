@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from backend.database import get_db
 from backend.models import Deck, Printing, WantEntry, WantList
-from backend.services import wants
+from backend.services import want_text, wants
 from backend.services.imports import write_lock
 from backend.services.scryfall import scryfall, store
 
@@ -33,6 +33,40 @@ class Quantity(BaseModel):
 class AddEntry(Quantity):
     printing_id: str
     finish: Literal["nonfoil", "foil", "etched"] = "nonfoil"
+
+
+class TextPreview(BaseModel):
+    text: str = Field(min_length=1, max_length=200000)
+
+
+class TextEntry(BaseModel):
+    printing_id: str
+    quantity: int = Field(ge=1, le=1000, strict=True)
+    finish: Literal["nonfoil", "foil", "etched"] = "nonfoil"
+
+
+class TextConfirm(BaseModel):
+    revision: int = Field(ge=1)
+    entries: list[TextEntry] = Field(min_length=1, max_length=500)
+
+
+@router.get("/{id}/text")
+def export_text(id: str, db: DB):
+    return {"text": want_text.export(db, wants.require_list(db, id))}
+
+
+@router.post("/{id}/text/preview")
+async def preview_text(id: str, request: TextPreview, db: DB):
+    async with write_lock:
+        wants.require_list(db, id, editable=True)
+        return await want_text.preview(db, request.text)
+
+
+@router.post("/{id}/text/confirm")
+async def confirm_text(id: str, request: TextConfirm, db: DB):
+    async with write_lock:
+        want = wants.require_list(db, id, request.revision, editable=True)
+        return want_text.confirm(db, want, request.entries)
 
 
 @router.get("")

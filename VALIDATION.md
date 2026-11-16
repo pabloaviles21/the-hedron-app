@@ -1,5 +1,12 @@
 # Validación del MVP v0.1
 
+## Wants: texto y selección de impresiones · 16 de noviembre de 2026
+
+- Importación desde texto pegado o archivo `.txt`, revisión de errores e impresiones antes de sumar, validación atómica de cantidades/acabados y revisión de lista. Exportación con cantidades, expansión, número y acabado para copiar o descargar; listas automáticas exportables y protegidas ante importación directa.
+- Búsqueda con una opción por Oracle ID antes de paginar y consulta posterior de impresiones por ese ID, con precios EUR por acabado y alternativa local si falla Scryfall. El alta manual mantiene por defecto su catálogo de impresiones.
+- 119 pruebas de backend, 28 de interfaz y 19 recorridos Chromium superados; Ruff y compilación correctos. Regresiones de agrupación, parámetros remotos, intercambio de texto conservando impresión/acabado/cantidad, nombres simples, errores, máximos, confirmación con revisión antigua y protección de listas automáticas. Recorridos de Wants con selector de precios, archivo de importación, revisión y descarga de texto comprobados. Capturas revisadas y el alta manual compartida mantiene su comportamiento.
+- Consulta real de Kilo contra Scryfall comprobada: un resultado de carta y consulta de sus impresiones por Oracle ID, sin modificar listas ni inventario. El catálogo de Wants participa en la invalidación global cuando termina el refresco de precios.
+
 ## Conciliación de altas manuales con ManaBox · 16 de noviembre de 2026
 
 - Causa comprobada: Iron Spider, Civil Warrior (impresión MAR #39 de Alibou) estaba en inglés en el alta manual y en español en ManaBox. La clave física incluye idioma y conservaba ambos registros.

@@ -140,6 +140,8 @@ async def catalog(
     q: str = Query("", max_length=200),
     online: bool = False,
     page: int = Query(1, ge=1),
+    unique: Literal["prints", "cards"] = "prints",
+    card_id: str = Query("", max_length=150, pattern="^[a-zA-Z0-9:-]*$"),
 ):
     query = (
         select(Printing)
@@ -151,6 +153,7 @@ async def catalog(
             or_(
                 Printing.data["name"].as_string().icontains(q, autoescape=True),
                 Printing.data["printed_name"].as_string().icontains(q, autoescape=True),
+                Printing.data["flavor_name"].as_string().icontains(q, autoescape=True),
             ),
         )
         .order_by(
@@ -160,10 +163,20 @@ async def catalog(
             Printing.id,
         )
     )
+    if card_id:
+        query = query.where(Printing.card_id == card_id)
+    if unique == "cards":
+        matching = query.order_by(None).subquery()
+        query = (
+            select(Printing)
+            .where(Printing.id.in_(select(func.min(matching.c.id)).group_by(matching.c.card_id)))
+            .order_by(Printing.data["name"].as_string(), Printing.id)
+        )
     warning, remote, more = None, False, False
-    if online and len(q.strip()) >= 2:
+    if online and (len(q.strip()) >= 2 or card_id):
         # Only the explicitly entered query is sent; no inventory attributes.
-        params = {"q": q.strip() + " game:paper", "unique": "prints", "page": page, "order": "name"}
+        term = ("oracleid:" + card_id) if card_id else q.strip()
+        params = {"q": term + " game:paper", "unique": unique, "page": page, "order": "name"}
         key = hashlib.sha256(
             ("physical-add:" + json.dumps(params, sort_keys=True)).encode()
         ).hexdigest()
@@ -202,6 +215,7 @@ async def catalog(
         "items": [
             {
                 "id": p.id,
+                "card_id": p.card_id,
                 "name": p.data.get("printed_name") or p.data["name"],
                 "set_name": p.data.get("set_name", p.set_code),
                 "set_code": p.set_code,

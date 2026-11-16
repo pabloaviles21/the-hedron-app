@@ -30,6 +30,7 @@ it("searches Scryfall without a checkbox and adds an unowned printing only to Wa
             items: [
               {
                 id: "unowned",
+                card_id: "oracle-unowned",
                 name: "New Want",
                 set_code: "test",
                 set_name: "Fixture",
@@ -60,6 +61,9 @@ it("searches Scryfall without a checkbox and adds an unowned printing only to Wa
     target: { value: "New Want" },
   });
   fireEvent.click(
+    await screen.findByRole("button", { name: "Ver impresiones de New Want" }),
+  );
+  fireEvent.click(
     await screen.findByRole("button", { name: "Elegir New Want test 1 en" }),
   );
   fireEvent.click(screen.getByRole("button", { name: "Añadir a Wants" }));
@@ -67,6 +71,12 @@ it("searches Scryfall without a checkbox and adds an unowned printing only to Wa
   expect(fetcher.mock.calls.some(([url]) => url.includes("online=true"))).toBe(
     true,
   );
+  expect(fetcher.mock.calls.some(([url]) => url.includes("unique=cards"))).toBe(
+    true,
+  );
+  expect(
+    fetcher.mock.calls.some(([url]) => url.includes("card_id=oracle-unowned")),
+  ).toBe(true);
   expect(
     vi
       .mocked(fetch)

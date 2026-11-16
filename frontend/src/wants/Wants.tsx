@@ -17,6 +17,7 @@ import DeckDialog from "../decks/DeckDialog";
 import CardDetailModal from "../components/CardDetailModal";
 import { CardImage } from "../components/CollectionCard";
 import WantPicker from "./WantPicker";
+import WantText from "./WantText";
 import type { Want, WantItem } from "./types";
 import "./wants.css";
 
@@ -235,6 +236,7 @@ function Detail({ id }: { id: string }) {
     refetchOnWindowFocus: true,
   });
   const [adding, setAdding] = useState(false),
+    [textMode, setTextMode] = useState<"import" | "export" | null>(null),
     [editing, setEditing] = useState(false),
     [deleting, setDeleting] = useState(false),
     [inspect, setInspect] = useState<string | null>(null),
@@ -301,6 +303,22 @@ function Detail({ id }: { id: string }) {
           <h1>{want.name}</h1>
         </div>
         <div className="want-actions">
+          {!want.automatic && (
+            <button
+              className="button"
+              disabled={busy}
+              onClick={() => setTextMode("import")}
+            >
+              Importar texto
+            </button>
+          )}
+          <button
+            className="button"
+            disabled={busy}
+            onClick={() => setTextMode("export")}
+          >
+            Exportar texto
+          </button>
           {!want.automatic && (
             <>
               <button
@@ -558,6 +576,14 @@ function Detail({ id }: { id: string }) {
           want={want}
           onClose={() => setAdding(false)}
           onAdded={accept}
+        />
+      )}
+      {textMode && (
+        <WantText
+          want={want}
+          mode={textMode}
+          onClose={() => setTextMode(null)}
+          onSaved={accept}
         />
       )}
       {editing && (

@@ -8,6 +8,7 @@ import "../components/inventory.css";
 
 interface Choice {
   id: string;
+  card_id: string;
   name: string;
   image: string | null;
   set_name: string;
@@ -29,6 +30,7 @@ export default function WantPicker({
   const [search, setSearch] = useState(""),
     [q, setQ] = useState(""),
     [page, setPage] = useState(1),
+    [card, setCard] = useState<Choice | null>(null),
     [selected, setSelected] = useState<Choice | null>(null),
     [quantity, setQuantity] = useState(1),
     [finish, setFinish] = useState("nonfoil"),
@@ -42,17 +44,21 @@ export default function WantPicker({
     return () => clearTimeout(timer);
   }, [search]);
   const query = useQuery({
-    queryKey: ["inventory-catalog", q, true, page],
-    queryFn: () =>
+    queryKey: ["inventory-catalog", "wants", q, card?.card_id || "", page],
+    queryFn: ({ signal }) =>
       api<{ items: Choice[]; has_more: boolean; warning: string | null }>(
         "/inventory/catalog?" +
           new URLSearchParams({
             q,
             online: "true",
             page: String(page),
+            unique: card ? "prints" : "cards",
+            ...(card ? { card_id: card.card_id, q: "" } : {}),
           }),
+        { signal },
       ),
-    enabled: q.length >= 2 && !selected,
+    enabled: (!!card || q.length >= 2) && !selected,
+    refetchOnWindowFocus: false,
   });
   function choose(p: Choice) {
     setSelected(p);
@@ -95,7 +101,11 @@ export default function WantPicker({
   const unit = Number.isFinite(numeric) && numeric >= 0 ? numeric : null;
   return (
     <DeckDialog
-      title="Añadir cartas a Wants"
+      title={
+        card && !selected
+          ? `Impresiones de ${card.name}`
+          : "Añadir cartas a Wants"
+      }
       onClose={() => {
         if (!busy) onClose();
       }}
@@ -103,26 +113,43 @@ export default function WantPicker({
       {!selected ? (
         <>
           <p className="muted">
-            Elige una impresión para estimar su precio. Añadirla a Wants no
-            modifica tu colección.
+            {card
+              ? "Compara las versiones y sus precios antes de elegir una impresión."
+              : "Busca una carta y después elige su impresión. Añadirla a Wants no modifica tu colección."}
           </p>
-          <label>
-            Buscar carta
-            <input
-              autoFocus
-              placeholder="Nombre de la carta…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </label>
+          {card ? (
+            <button
+              className="text-button"
+              onClick={() => {
+                setCard(null);
+                setPage(1);
+              }}
+            >
+              Volver a buscar cartas
+            </button>
+          ) : (
+            <>
+              <label>
+                Buscar carta
+                <input
+                  autoFocus
+                  placeholder="Nombre de la carta…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </label>
+            </>
+          )}
           <p className="muted">
             Buscamos en Scryfall para encontrar cartas e impresiones nuevas. Si
             no hay conexión, se muestran las impresiones guardadas disponibles.
           </p>
-          {q.length < 2 ? (
+          {!card && q.length < 2 ? (
             <p className="muted">Escribe al menos dos caracteres.</p>
           ) : query.isPending ? (
-            <p className="loading">Buscando impresiones…</p>
+            <p className="loading">
+              {card ? "Buscando impresiones…" : "Buscando cartas…"}
+            </p>
           ) : query.error ? (
             <p className="error" role="alert">
               {query.error.message}
@@ -140,15 +167,51 @@ export default function WantPicker({
                     type="button"
                     className="inventory-printing"
                     key={p.id}
-                    aria-label={`Elegir ${p.name} ${p.set_code} ${p.number} ${p.language}`}
-                    onClick={() => choose(p)}
+                    aria-label={
+                      card
+                        ? `Elegir ${p.name} ${p.set_code} ${p.number} ${p.language}`
+                        : `Ver impresiones de ${p.name}`
+                    }
+                    onClick={() => {
+                      if (card) choose(p);
+                      else {
+                        setCard(p);
+                        setPage(1);
+                      }
+                    }}
                   >
                     <CardImage src={p.image} name={p.name} />
                     <b>{p.name}</b>
-                    <span>
-                      {p.set_name} · #{p.number}
-                    </span>
-                    <small>{p.language.toUpperCase()}</small>
+                    {card && (
+                      <>
+                        <span>
+                          {p.set_name} · #{p.number}
+                        </span>
+                        <small>{p.language.toUpperCase()}</small>
+                        {p.finishes.map((finish) => {
+                          const raw =
+                            p.prices?.[
+                              finish === "foil"
+                                ? "eur_foil"
+                                : finish === "etched"
+                                  ? "eur_etched"
+                                  : "eur"
+                            ];
+                          const price =
+                            raw != null &&
+                            raw.trim() !== "" &&
+                            Number.isFinite(Number(raw)) &&
+                            Number(raw) >= 0
+                              ? Number(raw)
+                              : null;
+                          return (
+                            <small key={finish}>
+                              {labels[finish] || finish}: {money(price)}
+                            </small>
+                          );
+                        })}
+                      </>
+                    )}
                   </button>
                 ))}
               </div>

@@ -61,6 +61,17 @@ test("Wants independiente: crear, precios, cantidades, desconocidos, duplicar y 
   await dialog
     .getByRole("textbox", { name: "Buscar carta", exact: true })
     .fill("Sol Ring");
+  await expect(
+    dialog.getByRole("button", {
+      name: "Ver impresiones de Sol Ring",
+      exact: true,
+    }),
+  ).toHaveCount(1);
+  await dialog
+    .getByRole("button", { name: "Ver impresiones de Sol Ring", exact: true })
+    .click();
+  await expect(dialog.getByText(/No foil:/).first()).toBeVisible();
+  await page.screenshot({ path: "test-results/wants-printing-picker.png" });
   await dialog
     .getByRole("button", { name: "Elegir Sol Ring cmm 410 en", exact: true })
     .click();
@@ -89,6 +100,9 @@ test("Wants independiente: crear, precios, cantidades, desconocidos, duplicar y 
   await dialog
     .getByRole("textbox", { name: "Buscar carta", exact: true })
     .fill("E2E Spark");
+  await dialog
+    .getByRole("button", { name: "Ver impresiones de E2E Spark", exact: true })
+    .click();
   await dialog
     .getByRole("button", { name: "Elegir E2E Spark e2e red en", exact: true })
     .click();
@@ -141,6 +155,72 @@ test("Wants independiente: crear, precios, cantidades, desconocidos, duplicar y 
   await expect(page).toHaveURL(/\/wants$/);
   value = await (await request.get("/api/wants/" + id)).json();
   await request.delete(`/api/wants/${id}?revision=${value.revision}`);
+});
+
+test("Wants importa un archivo de texto con revisión y exporta sus impresiones", async ({
+  page,
+  request,
+}) => {
+  const w = await (
+    await request.post("/api/wants", { data: { name: "E2E Wants Texto" } })
+  ).json();
+  const stock = (await (await request.get("/api/stats")).json()).copies;
+  await page.goto("/wants/" + w.id);
+  await page
+    .getByRole("button", { name: "Importar texto", exact: true })
+    .click();
+  let dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("textbox", { name: "Lista de cartas", exact: true })
+    .fill("0 Sol Ring");
+  await dialog
+    .getByRole("button", { name: "Revisar importación", exact: true })
+    .click();
+  await expect(dialog.getByText(/Cantidad fuera/)).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Importar a la lista", exact: true }),
+  ).toBeDisabled();
+  const text = "2 Sol Ring (CMM) 410 [foil]\n1 Sol Ring (C21) 263 [nonfoil]";
+  await dialog
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "wants.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from(text),
+    });
+  await dialog
+    .getByRole("button", { name: "Revisar importación", exact: true })
+    .click();
+  await expect(
+    dialog.getByText("3 copias reconocidas", { exact: true }),
+  ).toBeVisible();
+  await page.screenshot({ path: "test-results/wants-text-import.png" });
+  await dialog
+    .getByRole("button", { name: "Importar a la lista", exact: true })
+    .click();
+  await expect(page.locator(".want-entry")).toHaveCount(2);
+  await page
+    .getByRole("button", { name: "Exportar texto", exact: true })
+    .click();
+  dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("textbox", { name: "Texto de la lista", exact: true }),
+  ).toContainText("2 Sol Ring (CMM) 410 [foil]");
+  const download = page.waitForEvent("download");
+  await dialog
+    .getByRole("button", { name: "Descargar .txt", exact: true })
+    .click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("E2E Wants Texto.txt");
+  const stream = await file.createReadStream();
+  const chunks = [];
+  for await (const chunk of stream!) chunks.push(chunk);
+  expect(Buffer.concat(chunks).toString("utf8")).toContain(
+    "1 Sol Ring (C21) 263 [nonfoil]",
+  );
+  expect((await (await request.get("/api/stats")).json()).copies).toBe(stock);
+  const fresh = await (await request.get("/api/wants/" + w.id)).json();
+  await request.delete(`/api/wants/${w.id}?revision=${fresh.revision}`);
 });
 
 test("Wants automático sigue faltantes, se vacía al adquirir y se adapta a móvil", async ({

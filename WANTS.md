@@ -6,7 +6,17 @@ Abre **Wants** en el menú lateral. Las listas y sus entradas se guardan localme
 
 Pulsa **Nueva lista**, escribe nombre y notas y utiliza **Añadir cartas**. La búsqueda consulta Scryfall automáticamente, sin casilla de activación, para localizar también cartas que no poseas. Si no hay conexión, utiliza las impresiones locales disponibles. Puedes añadir cartas que ya poseas o que aún no tengas, escoger impresión y acabado e indicar la cantidad deseada.
 
+La búsqueda muestra una sola opción por carta (Oracle ID), agrupada antes de paginar. Al pulsarla se abre el paso de impresiones de esa carta, con imagen, expansión, número, idioma y precio EUR de cada acabado. Puedes recorrer sus páginas, comparar versiones y escoger una antes de indicar cantidad y acabado. «Cambiar impresión» vuelve a las versiones; «Volver a buscar cartas» recupera la búsqueda. La consulta de impresiones está limitada al ID de la carta elegida, para evitar mezclar cartas con nombres parecidos.
+
 Cada impresión/acabado ocupa una entrada. Añadir otra vez la misma combinación suma su cantidad; distintas impresiones o acabados permanecen separados. Puedes aumentar/reducir cantidades, introducir un número y confirmarlo con Enter o el botón de guardar, retirar entradas, renombrar, editar notas, duplicar o eliminar la lista con confirmación. El límite técnico es de 1000 copias por entrada. Las listas independientes no se vacían automáticamente al adquirir cartas: su contenido expresa lo que tú quieres comprar y se edita manualmente.
+
+## Importar y exportar texto
+
+En una lista independiente, **Importar texto** permite pegar una lista o abrir un archivo `.txt` (hasta 200 KB y 500 líneas de cartas por operación). Acepta una carta por línea, con cantidad opcional, por ejemplo `2 Sol Ring` o `1 Sol Ring (CMM) 410 [foil]`. Los acabados explícitos son `[nonfoil]`, `[foil]` y `[etched]`; también se reconoce `*F*` como foil. Sin acabado se usa no foil si está disponible. Sin expansión/número se propone una impresión local, respetando la preferencia existente, o se busca el nombre exacto en Scryfall. Los comentarios que empiezan por `#` se ignoran.
+
+**Revisar importación** muestra cantidades, impresiones, acabados y precios unitarios antes de guardar. Las líneas con errores impiden confirmar y no se omiten silenciosamente. Editar el texto invalida la revisión. Al confirmar se **suman** cantidades a la lista; no se reemplaza ni vacía el contenido existente. Se agrupan líneas repetidas por impresión/acabado y el límite de 1000 incluye las copias ya presentes. La revisión puede guardar metadatos de Scryfall, pero solo la confirmación modifica la lista y nunca añade inventario físico. Una revisión antigua no puede sobrescribir cambios realizados en otra ventana.
+
+**Exportar texto** funciona en listas independientes y automáticas: permite copiar o descargar `.txt`, con nombre de carta canónico, cantidad, expansión, número y acabado, para conservar versiones al reimportar. Los precios no se fijan en el archivo: se calculan con los metadatos disponibles al abrir o importar la lista. Las listas automáticas siguen vinculadas al mazo; para importar cartas adicionales utiliza **Crear copia independiente** y después importa en esa copia.
 
 ## Listas automáticas por mazo
 
