@@ -1,5 +1,12 @@
 # Validación del MVP v0.1
 
+## Conciliación de altas manuales con ManaBox · 16 de noviembre de 2026
+
+- Causa comprobada: Iron Spider, Civil Warrior (impresión MAR #39 de Alibou) estaba en inglés en el alta manual y en español en ManaBox. La clave física incluye idioma y conservaba ambos registros.
+- Las coincidencias de impresión con atributos distintos requieren elección explícita en la previsualización: conservar como copias adicionales o indicar cantidad ya incluida en ManaBox. Se conservan las altas realmente ausentes, el alcance parcial, los límites por impresión y la idempotencia. La política v2 invalida previsualizaciones anteriores; el historial conserva la elección.
+- La otra impresión EOC #113 se conserva.
+- 115 pruebas de backend, 28 de interfaz y 18 recorridos Chromium superados; Ruff y compilación correctos. Regresiones de idioma, conservación explícita, cantidades parciales, límites, ámbito parcial, reintento y nueva importación sin resurrección.
+
 ## Montaje simplificado y reservas automáticas · 15 de noviembre de 2026
 
 - «Montar mazo» propone automáticamente copias, conserva primero reservas válidas y prioriza después la impresión elegida. El detalle manual queda plegado y los faltantes permiten guardar el avance. No hay escrituras hasta confirmar; las reservas de otros mazos se respetan y se vuelve a validar todo en la transacción.

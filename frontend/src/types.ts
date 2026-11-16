@@ -79,6 +79,23 @@ export interface FilterOptions {
   rarities: string[];
 }
 export interface ImportPreview {
+  manual_overlaps?: {
+    item_id: number;
+    name: string;
+    manual_quantity: number;
+    csv_quantity: number;
+    language: string;
+    folder: string;
+    finish: string;
+    condition: string;
+    matches: {
+      language: string;
+      folder: string;
+      finish: string;
+      condition: string;
+      quantity: number;
+    }[];
+  }[];
   preserved_manual_copies?: number;
   preserved_manual_records?: number;
   resolution?: {

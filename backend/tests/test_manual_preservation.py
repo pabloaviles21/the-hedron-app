@@ -158,3 +158,78 @@ def test_recover_existing_manual_provenance_respects_historical_csv_scopes():
     ]
     assert recover_manual_quantities(items, events) == {1: 1, 2: 2, 3: 0}
     assert recover_manual_quantities(items, events + [event(6, "full", {})]) == {}
+
+
+def test_different_language_requires_explicit_reconciliation_and_never_resurrects(client):
+    manual = add(client, quantity=1, folder="extras")
+    csv = csv_bytes(["Sol Ring,1,p1,normal,es,near_mint,extras,collection"])
+    preview = client.post("/api/imports/preview", files={"file": ("new.csv", csv)}).json()
+    assert len(preview["manual_overlaps"]) == 1
+    overlap = preview["manual_overlaps"][0]
+    assert overlap["item_id"] == manual["item_id"] and overlap["language"] == "en"
+    assert overlap["matches"][0]["language"] == "es"
+    assert client.post("/api/imports/confirm", json={"id": preview["id"]}).status_code == 409
+    assert client.get("/api/stats").json()["copies"] == 1
+    body = {"id": preview["id"], "manual_reconciliation": {manual["item_id"]: 1}}
+    assert client.post("/api/imports/confirm", json=body).status_code == 200
+    assert client.post("/api/imports/confirm", json=body).status_code == 200
+    assert client.get("/api/stats").json()["copies"] == 1
+    with Session() as db:
+        old = db.get(CollectionItem, manual["item_id"])
+        assert old.quantity == old.manual_quantity == 0
+    assert import_csv(client, csv)["manual_overlaps"] == []
+    assert client.get("/api/stats").json()["copies"] == 1
+
+
+def test_different_attributes_can_be_kept_as_real_additional_copies(client):
+    manual = add(client, quantity=2, folder="Manual")
+    csv = csv_bytes(["Sol Ring,1,p1,foil,es,good,Trade,collection"])
+    preview = client.post("/api/imports/preview", files={"file": ("new.csv", csv)}).json()
+    result = client.post(
+        "/api/imports/confirm",
+        json={
+            "id": preview["id"],
+            "manual_reconciliation": {manual["item_id"]: 0},
+        },
+    )
+    assert result.status_code == 200, result.text
+    assert client.get("/api/stats").json()["copies"] == 3
+
+
+def test_reconciliation_cannot_absorb_more_than_csv_or_touch_outside_partial_scope(client):
+    first = add(client, quantity=2, folder="Main")
+    second = add(client, quantity=1, folder="Other")
+    csv = csv_bytes(["Sol Ring,1,p1,normal,es,near_mint,Main,collection"])
+    preview = client.post(
+        "/api/imports/preview",
+        files={"file": ("new.csv", csv)},
+        data={"mode": "partial", "folders": '["Main"]'},
+    ).json()
+    assert [o["item_id"] for o in preview["manual_overlaps"]] == [first["item_id"]]
+    for choices, code in [
+        ({first["item_id"]: 2}, 422),
+        ({first["item_id"]: -1}, 422),
+        ({first["item_id"]: 1, second["item_id"]: 1}, 409),
+    ]:
+        assert (
+            client.post(
+                "/api/imports/confirm",
+                json={
+                    "id": preview["id"],
+                    "manual_reconciliation": choices,
+                },
+            ).status_code
+            == code
+        )
+    result = client.post(
+        "/api/imports/confirm",
+        json={
+            "id": preview["id"],
+            "manual_reconciliation": {first["item_id"]: 1},
+        },
+    )
+    assert result.status_code == 200, result.text
+    assert client.get("/api/stats").json()["copies"] == 3
+    with Session() as db:
+        assert db.get(CollectionItem, first["item_id"]).manual_quantity == 1
+        assert db.get(CollectionItem, second["item_id"]).manual_quantity == 1

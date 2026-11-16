@@ -17,6 +17,7 @@ export default function ImportPage() {
     [cacheOnly, setCacheOnly] = useState(false),
     [mapping, setMapping] = useState<Record<string, string>>({}),
     [preview, setPreview] = useState<ImportPreview | null>(null),
+    [reconciliation, setReconciliation] = useState<Record<number, number>>({}),
     [success, setSuccess] = useState(false),
     [allowEmpty, setAllowEmpty] = useState(false);
   const input = useRef<HTMLInputElement>(null),
@@ -54,6 +55,7 @@ export default function ImportPage() {
     },
     onSuccess: (p) => {
       setPreview(p);
+      setReconciliation({});
       client.invalidateQueries({ queryKey: ["imports"] });
     },
   });
@@ -65,6 +67,7 @@ export default function ImportPage() {
         body: JSON.stringify({
           id: preview!.id,
           allow_empty_scope: allowEmpty,
+          manual_reconciliation: reconciliation,
         }),
       }),
     onSuccess: () => {
@@ -75,6 +78,7 @@ export default function ImportPage() {
   const busy = mutation.isPending || confirm.isPending;
   function reset() {
     setPreview(null);
+    setReconciliation({});
     setSuccess(false);
     mutation.reset();
     confirm.reset();
@@ -303,7 +307,11 @@ export default function ImportPage() {
                   ["Filas reconocidas", preview.recognized_rows],
                   ["Copias reconocidas", preview.recognized_copies],
                   ["Copias nuevas", preview.new_copies],
-                  ["Copias eliminadas", preview.removed_copies],
+                  [
+                    "Copias eliminadas",
+                    preview.removed_copies +
+                      Object.values(reconciliation).reduce((a, b) => a + b, 0),
+                  ],
                   ["Cantidades modificadas", preview.modified_quantities],
                 ].map(([label, value]) => (
                   <div key={label}>
@@ -313,11 +321,106 @@ export default function ImportPage() {
                 ))}
               </div>
               <p className="muted">
-                Se conservarán {preview.preserved_manual_copies || 0} copias de
-                altas manuales que no figuran en el CSV. Para evitar duplicados,
-                las coincidencias se identifican por impresión, idioma, estado,
-                acabado y carpeta.
+                Se conservarán{" "}
+                {(preview.preserved_manual_copies || 0) -
+                  Object.values(reconciliation).reduce((a, b) => a + b, 0)}{" "}
+                copias de altas manuales que no figuran en el CSV. Para evitar
+                duplicados, las coincidencias se identifican por impresión,
+                idioma, estado, acabado y carpeta.
               </p>
+              {(preview.manual_overlaps || []).length > 0 && (
+                <div className="warning">
+                  <h3>Revisa posibles duplicados de altas manuales</h3>
+                  <p>
+                    Coincide la impresión, pero cambian otros datos. Indica si
+                    ManaBox ya incluye esas copias o si son ejemplares
+                    adicionales. No se elimina ninguna sin tu elección.
+                  </p>
+                  {preview.manual_overlaps!.map((overlap) => {
+                    const quantity = Math.min(
+                      overlap.manual_quantity,
+                      overlap.csv_quantity,
+                    );
+                    return (
+                      <div key={overlap.item_id}>
+                        <p>
+                          <b>{overlap.name}</b> · {overlap.manual_quantity}{" "}
+                          manuales · {overlap.language} ·{" "}
+                          {labels[overlap.finish] || overlap.finish} ·{" "}
+                          {overlap.condition} · {overlap.folder}
+                        </p>
+                        {overlap.matches.map((match, index) => (
+                          <p className="muted" key={index}>
+                            ManaBox: {match.quantity} · {match.language} ·{" "}
+                            {labels[match.finish] || match.finish} ·{" "}
+                            {match.condition} · {match.folder}
+                          </p>
+                        ))}
+                        <label>
+                          ¿Son las mismas copias?
+                          <select
+                            aria-label={`Conciliar ${overlap.name} ${overlap.item_id}`}
+                            value={
+                              reconciliation[overlap.item_id] === undefined
+                                ? ""
+                                : reconciliation[overlap.item_id] > 0
+                                  ? "included"
+                                  : "keep"
+                            }
+                            disabled={busy}
+                            onChange={(e) =>
+                              setReconciliation((old) => ({
+                                ...old,
+                                [overlap.item_id]:
+                                  e.target.value === "included" ? quantity : 0,
+                              }))
+                            }
+                          >
+                            <option value="" disabled>
+                              Selecciona una opción
+                            </option>
+                            <option value="keep">
+                              Son copias adicionales: conservar las manuales
+                            </option>
+                            <option value="included">
+                              ManaBox ya incluye {quantity}: evitar duplicado
+                            </option>
+                          </select>
+                        </label>
+                        {(reconciliation[overlap.item_id] || 0) > 0 && (
+                          <label>
+                            Cantidad ya incluida en ManaBox
+                            <input
+                              type="number"
+                              min={1}
+                              max={quantity}
+                              aria-label={`Cantidad ya incluida ${overlap.name} ${overlap.item_id}`}
+                              value={reconciliation[overlap.item_id]}
+                              disabled={busy}
+                              onChange={(e) =>
+                                setReconciliation((old) => ({
+                                  ...old,
+                                  [overlap.item_id]: Math.max(
+                                    1,
+                                    Math.min(
+                                      quantity,
+                                      Number(e.target.value) || 1,
+                                    ),
+                                  ),
+                                }))
+                              }
+                            />
+                          </label>
+                        )}
+                      </div>
+                    );
+                  })}
+                  <p>
+                    Si una copia manual estaba reservada, revisa el montaje del
+                    mazo después de conciliarla.
+                  </p>
+                </div>
+              )}
               {preview.resolution && (
                 <p className="muted">
                   Metadatos: {preview.resolution.cached} impresiones en caché ·{" "}
@@ -370,6 +473,9 @@ export default function ImportPage() {
                 disabled={
                   !preview.can_confirm ||
                   busy ||
+                  (preview.manual_overlaps || []).some(
+                    (overlap) => reconciliation[overlap.item_id] === undefined,
+                  ) ||
                   (preview.recognized_copies === 0 && !allowEmpty)
                 }
                 onClick={() => confirm.mutate()}

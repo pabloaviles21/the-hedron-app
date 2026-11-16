@@ -64,6 +64,7 @@ class Filters(BaseModel):
 class Confirm(BaseModel):
     id: str
     allow_empty_scope: bool = False
+    manual_reconciliation: dict[int, int] = Field(default_factory=dict)
 
 
 class CollectionCardResponse(BaseModel):
@@ -109,6 +110,7 @@ class ImportIssue(BaseModel):
 
 
 class ImportSummary(BaseModel):
+    manual_overlaps: list[dict] = Field(default_factory=list)
     preserved_manual_copies: int = 0
     preserved_manual_records: int = 0
     recognized_rows: int

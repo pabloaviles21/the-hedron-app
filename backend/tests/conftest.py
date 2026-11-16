@@ -107,6 +107,14 @@ def import_csv(client, content, mode="full", **extra):
         data={"mode": mode, **extra},
     )
     assert preview.status_code == 200, preview.text
-    result = client.post("/api/imports/confirm", json={"id": preview.json()["id"]})
+    result = client.post(
+        "/api/imports/confirm",
+        json={
+            "id": preview.json()["id"],
+            "manual_reconciliation": {
+                o["item_id"]: 0 for o in preview.json().get("manual_overlaps", [])
+            },
+        },
+    )
     assert result.status_code == 200, result.text
     return preview.json()

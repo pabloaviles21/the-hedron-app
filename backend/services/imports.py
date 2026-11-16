@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from backend.database import DATA, DB
 from backend.models import CollectionItem as Item
-from backend.models import Import
+from backend.models import Import, Printing
 from backend.services.manabox import counts, item_key, parse_csv
 from backend.services.scryfall import scryfall
 
@@ -31,6 +31,7 @@ def inventory(db):
                 "folder",
                 "extra",
                 "manual_quantity",
+                "id",
             )
         }
         for i in db.scalars(select(Item).where(Item.quantity > 0))
@@ -106,7 +107,33 @@ async def preview(
         and item_key(i) not in after
     }
     after.update(preserved)
+    overlaps = []
+    for item in old:
+        if item_key(item) not in preserved:
+            continue
+        matches = [r for r in rows if r["printing_id"] == item["printing_id"]]
+        if not matches:
+            continue
+        printing = db.get(Printing, item["printing_id"])
+        overlaps.append(
+            {
+                "item_id": item["id"],
+                "printing_id": item["printing_id"],
+                "name": printing.data.get("flavor_name") or printing.data["name"],
+                "manual_quantity": item["manual_quantity"],
+                "language": item["language"],
+                "folder": item["folder"],
+                "finish": item["finish"],
+                "condition": item["condition"],
+                "csv_quantity": sum(r["quantity"] for r in matches),
+                "matches": [
+                    {k: r[k] for k in ("language", "folder", "finish", "condition", "quantity")}
+                    for r in matches
+                ],
+            }
+        )
     summary = {
+        "manual_overlaps": overlaps,
         "recognized_rows": len(rows),
         "recognized_copies": sum(r["quantity"] for r in rows),
         "preserved_manual_copies": sum(preserved.values()),
@@ -134,7 +161,7 @@ async def preview(
         "rows": rows,
         "summary": summary,
         "fingerprint": fingerprint(old),
-        "policy": "preserve-manual-v1",
+        "policy": "reconcile-manual-v2",
     }
     db.add(
         Import(
@@ -162,7 +189,7 @@ def confirm(db, request):
     if record.status == "confirmed":
         return {"status": "confirmed", "id": record.id}
     payload = record.data
-    if payload.get("policy") != "preserve-manual-v1":
+    if payload.get("policy") != "reconcile-manual-v2":
         raise HTTPException(
             409,
             "La política de importación ha cambiado. Genera una nueva previsualización para revisar las altas manuales conservadas.",
@@ -172,6 +199,35 @@ def confirm(db, request):
         raise HTTPException(409, "Resuelve todas las filas con errores antes de importar.")
     if fingerprint(inventory(db)) != payload["fingerprint"]:
         raise HTTPException(409, "El inventario cambió. Genera una nueva previsualización.")
+    overlaps = {o["item_id"]: o for o in summary["manual_overlaps"]}
+    choices = request.manual_reconciliation
+    if choices.keys() != overlaps.keys():
+        raise HTTPException(
+            409,
+            "Revisa las coincidencias con altas manuales: indica cuáles ya están incluidas en ManaBox y cuáles son copias adicionales.",
+        )
+    capacity = counts(payload["rows"])
+    # Exact matches already absorb their own manual quantities; don't reuse that capacity.
+    for item in inventory(db):
+        key = item_key(item)
+        if key in capacity:
+            capacity[key] -= min(capacity[key], item["manual_quantity"])
+    available = {}
+    for key, quantity in capacity.items():
+        available[key[0]] = available.get(key[0], 0) + quantity
+    for item_id, quantity in choices.items():
+        overlap = overlaps[item_id]
+        printing_id = overlap["printing_id"]
+        if (
+            quantity < 0
+            or quantity > overlap["manual_quantity"]
+            or quantity > available.get(printing_id, 0)
+        ):
+            raise HTTPException(
+                422,
+                "La cantidad ya incluida supera las copias manuales o las disponibles en el CSV para esa impresión.",
+            )
+        available[printing_id] -= quantity
     if not payload["rows"] and (record.mode == "full" or not request.allow_empty_scope):
         raise HTTPException(
             409,
@@ -205,6 +261,7 @@ def confirm(db, request):
     }
     for key, item in existing.items():
         if (record.mode == "full" or item.folder in summary["folders"]) and key not in aggregated:
+            item.manual_quantity -= choices.get(item.id, 0)
             item.quantity = item.manual_quantity
     for key, row in aggregated.items():
         if key in existing:
@@ -214,8 +271,14 @@ def confirm(db, request):
         else:
             db.add(Item(**row))
     record.status = "confirmed"
+    summary = {
+        **summary,
+        "reconciled_manual_copies": sum(choices.values()),
+        "removed_copies": summary["removed_copies"] + sum(choices.values()),
+        "preserved_manual_copies": summary["preserved_manual_copies"] - sum(choices.values()),
+    }
     # Keep compact history after confirmation, not a duplicate of the inventory.
-    record.data = {"summary": summary}
+    record.data = {"summary": summary, "manual_reconciliation": choices}
     from backend.services.wants import sync_deck_wants
 
     sync_deck_wants(db)
