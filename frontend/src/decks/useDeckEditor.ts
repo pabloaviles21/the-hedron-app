@@ -118,7 +118,21 @@ export function useDeckEditor(id: string) {
     (change: (draft: DeckDraft) => DeckDraft, record = true) => {
       if (!current.current) return;
       const old = current.current,
-        next = change(old);
+        changed = change(old);
+      const active = new Set(
+        changed.entries.filter((e) => e.zone !== "maybe").map((e) => e.card_id),
+      );
+      const next = {
+        ...changed,
+        entries: changed.entries.map((e) =>
+          e.replacement_card_id &&
+          (e.zone !== "maybe" ||
+            e.replacement_card_id === e.card_id ||
+            !active.has(e.replacement_card_id))
+            ? { ...e, replacement_card_id: null }
+            : e,
+        ),
+      };
       if (JSON.stringify(next) === JSON.stringify(old)) return;
       if (record) {
         undoStack.current = [...undoStack.current.slice(-49), old];

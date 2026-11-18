@@ -228,6 +228,7 @@ def view(db, deck, include_lands=False):
             zone=entry.zone,
             quantity=entry.quantity,
             category=entry.category,
+            replacement_card_id=entry.replacement_card_id,
             needed=qty,
             missing=max(0, qty - info["stock"]["owned"]),
             blocked=max(0, min(qty, info["stock"]["owned"]) - info["stock"]["available"]),
@@ -399,6 +400,15 @@ def apply_save(db, deck, request):
             )
             db.add(target)
         target.quantity, target.printing_id, target.category = e.quantity, e.printing_id, e.category
+        target.replacement_card_id = (
+            e.replacement_card_id
+            if e.zone == "maybe"
+            and e.replacement_card_id != e.card_id
+            and any(
+                card_id == e.replacement_card_id and zone != "maybe" for card_id, zone in combined
+            )
+            else None
+        )
     deck.name, deck.format, deck.description, deck.status, deck.cover_id = (
         request.name.strip(),
         request.format,
@@ -532,7 +542,17 @@ def snapshot(db, deck, name):
     payload = {k: data[k] for k in ("name", "format", "description", "cover_id", "settings")}
     payload["status"] = "building"
     payload["entries"] = [
-        {k: e[k] for k in ("card_id", "zone", "quantity", "printing_id", "category")}
+        {
+            k: e[k]
+            for k in (
+                "card_id",
+                "zone",
+                "quantity",
+                "printing_id",
+                "category",
+                "replacement_card_id",
+            )
+        }
         for e in data["entries"]
     ]
     version = DeckVersion(id=str(uuid4()), deck_id=deck.id, name=name, data=payload)

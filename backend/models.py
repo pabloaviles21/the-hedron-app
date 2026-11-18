@@ -94,6 +94,7 @@ class DeckEntry(Base):
     quantity: Mapped[int] = mapped_column(Integer)
     printing_id: Mapped[str | None] = mapped_column(ForeignKey("printings.id"), nullable=True)
     category: Mapped[str] = mapped_column(String, default="")
+    replacement_card_id: Mapped[str | None] = mapped_column(String, nullable=True)
 
 
 class DeckAllocation(Base):

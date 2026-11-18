@@ -11,6 +11,7 @@ class EntryInput(BaseModel):
     quantity: int = Field(1, ge=1, le=1000)
     printing_id: str | None = None
     category: str = Field("", max_length=80)
+    replacement_card_id: str | None = Field(None, max_length=150)
 
 
 class DeckCreate(BaseModel):

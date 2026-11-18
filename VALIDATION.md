@@ -1,5 +1,11 @@
 # Validación del MVP v0.1
 
+## Propuestas de sustitución en maybeboard · 18 de noviembre de 2026
+
+- Campo opcional «Sustituiría a» por candidata, con cartas actuales de comandante/principal/sideboard sin repetir nombres por zonas. Es una propuesta y no ejecuta intercambios ni asignaciones físicas.
+- Persistencia mediante migración aditiva `0008`, duplicación e instantáneas. Se limpia al desaparecer la salida de las zonas de juego o al mover la candidata fuera del maybeboard; deshacer conserva la relación original. Opciones visibles tanto en pilas como en vista compacta.
+- 121 pruebas de backend, 28 de interfaz y 20 recorridos Chromium superados; Ruff y compilación correctos. Comprobados recarga, duplicación, restauración, limpieza de referencias, autorreferencias, deshacer y ausencia de cambios de inventario. Captura revisada.
+
 ## Wants: texto y selección de impresiones · 16 de noviembre de 2026
 
 - Importación desde texto pegado o archivo `.txt`, revisión de errores e impresiones antes de sumar, validación atómica de cantidades/acabados y revisión de lista. Exportación con cantidades, expansión, número y acabado para copiar o descargar; listas automáticas exportables y protegidas ante importación directa.

@@ -59,6 +59,48 @@ def test_create_save_duplicate_archive_delete_and_revision(client, csv_file):
     assert client.get("/api/decks/" + d["id"]).status_code == 404
 
 
+def test_maybeboard_replacement_survives_reload_duplicate_and_snapshot(client, csv_file):
+    import_csv(client, csv_file)
+    d = save(
+        client,
+        create(client),
+        [entry(qty=2), {**entry("o2", 1, "maybe"), "replacement_card_id": "o1"}],
+    )
+
+    def proposed(deck):
+        return next(e for e in deck["entries"] if e["zone"] == "maybe")["replacement_card_id"]
+
+    assert proposed(client.get(f"/api/decks/{d['id']}").json()) == "o1"
+    assert d["main_count"] == 2 and not d["allocations"]
+    version = client.post(
+        f"/api/decks/{d['id']}/versions",
+        json={"name": "Cambio propuesto", "revision": d["revision"]},
+    ).json()
+    duplicate = client.post(
+        f"/api/decks/{d['id']}/actions?revision={d['revision']}", json={"action": "duplicate"}
+    ).json()
+    assert proposed(duplicate) == "o1"
+    d = save(client, d, [entry(qty=2), entry("o2", 1, "maybe")])
+    assert proposed(d) is None
+    restored = client.post(
+        f"/api/decks/{d['id']}/versions/{version['id']}/restore",
+        json={"revision": d["revision"], "name": "Restaurar"},
+    ).json()
+    assert proposed(restored) == "o1"
+    assert client.get("/api/stats").json()["copies"] == 8
+
+
+def test_removed_targets_and_moves_clear_maybeboard_replacements(client):
+    proposal = {**entry("o2", 1, "maybe"), "replacement_card_id": "o1"}
+    d = save(client, create(client), [entry(), proposal])
+    d = save(client, d, [proposal])
+    assert d["entries"][0]["replacement_card_id"] is None
+    d = save(client, d, [entry(), {**proposal, "zone": "side"}])
+    assert all(e["replacement_card_id"] is None for e in d["entries"])
+    d = save(client, d, [entry(), {**proposal, "replacement_card_id": "o2"}])
+    assert all(e["replacement_card_id"] is None for e in d["entries"])
+
+
 def test_virtual_lists_do_not_reserve_and_cannot_be_marked_assembled(client, csv_file):
     import_csv(client, csv_file)
     for _ in range(2):

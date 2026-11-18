@@ -161,6 +161,7 @@ async def action(id: str, request: DeckAction, db: DB, revision: int = Query(ge=
                         quantity=e.quantity,
                         printing_id=e.printing_id,
                         category=e.category,
+                        replacement_card_id=e.replacement_card_id,
                     )
                 )
             from backend.services.wants import sync_deck_wants

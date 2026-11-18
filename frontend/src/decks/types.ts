@@ -25,6 +25,7 @@ export interface DeckCard {
   data: Record<string, unknown>;
 }
 export interface DeckEntry extends DeckCard {
+  replacement_card_id?: string | null;
   id: string;
   zone: Zone;
   quantity: number;
@@ -35,6 +36,7 @@ export interface DeckEntry extends DeckCard {
   pending: number;
 }
 export interface EntryInput {
+  replacement_card_id?: string | null;
   card_id: string;
   zone: Zone;
   quantity: number;
@@ -180,12 +182,20 @@ export function draftOf(deck: DeckDetail): DeckDraft {
     cover_id: deck.cover_id,
     settings: deck.settings,
     entries: deck.entries.map(
-      ({ card_id, zone, quantity, printing_id, category }) => ({
+      ({
         card_id,
         zone,
         quantity,
         printing_id,
         category,
+        replacement_card_id,
+      }) => ({
+        card_id,
+        zone,
+        quantity,
+        printing_id,
+        category,
+        replacement_card_id: replacement_card_id || null,
       }),
     ),
   };

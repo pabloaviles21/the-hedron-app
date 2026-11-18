@@ -808,6 +808,35 @@
 .deck-stack-entry:last-child {
   height: 225px;
 }
+.deck-stack-entry:has(> .maybe-replacement):not(:last-child) {
+  height: 112px;
+}
+.maybe-replacement {
+  position: absolute;
+  z-index: 3;
+  top: 45px;
+  left: 4px;
+  right: 4px;
+  margin: 0;
+  padding: 5px;
+  border-radius: 4px;
+  background: #1b1425f5;
+  color: #c9ad7c;
+  font-size: 10px;
+}
+.maybe-replacement select {
+  width: 100%;
+  min-width: 0;
+  padding: 5px;
+  font-size: 11px;
+}
+.compact .deck-stack-entry:has(> .maybe-replacement) {
+  height: auto;
+}
+.compact .maybe-replacement {
+  position: static;
+  margin: 6px 22px 0 0;
+}
 .entry-art {
   padding: 0;
   border: 0;

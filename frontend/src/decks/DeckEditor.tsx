@@ -1113,6 +1113,55 @@ function Editor({ id }: { id: string }) {
                               </label>
                             </div>
                           </details>
+                          {entry.zone === "maybe" && (
+                            <label
+                              className="maybe-replacement"
+                              onMouseEnter={unpreview}
+                            >
+                              Sustituiría a
+                              <select
+                                aria-label={`Sustituir con ${card.name}`}
+                                value={entry.replacement_card_id || ""}
+                                onChange={(e) =>
+                                  model.edit((old) => ({
+                                    ...old,
+                                    entries: old.entries.map((row) =>
+                                      row === entry
+                                        ? {
+                                            ...row,
+                                            replacement_card_id:
+                                              e.target.value || null,
+                                          }
+                                        : row,
+                                    ),
+                                  }))
+                                }
+                              >
+                                <option value="">Sin decidir</option>
+                                {[
+                                  ...new Set(
+                                    d.entries
+                                      .filter(
+                                        (e) =>
+                                          e.zone !== "maybe" &&
+                                          e.card_id !== entry.card_id,
+                                      )
+                                      .map((e) => e.card_id),
+                                  ),
+                                ]
+                                  .sort((a, b) =>
+                                    (info.current[a]?.name || a).localeCompare(
+                                      info.current[b]?.name || b,
+                                    ),
+                                  )
+                                  .map((id) => (
+                                    <option key={id} value={id}>
+                                      {info.current[id]?.name || id}
+                                    </option>
+                                  ))}
+                              </select>
+                            </label>
+                          )}
                         </article>
                       );
                     })}
