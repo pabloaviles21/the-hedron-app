@@ -181,13 +181,11 @@ test("Wants importa un archivo de texto con revisión y exporta sus impresiones"
     dialog.getByRole("button", { name: "Importar a la lista", exact: true }),
   ).toBeDisabled();
   const text = "2 Sol Ring (CMM) 410 [foil]\n1 Sol Ring (C21) 263 [nonfoil]";
-  await dialog
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "wants.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from(text),
-    });
+  await dialog.locator("input[type=file]").setInputFiles({
+    name: "wants.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from(text),
+  });
   await dialog
     .getByRole("button", { name: "Revisar importación", exact: true })
     .click();
@@ -267,7 +265,27 @@ test("Wants automático sigue faltantes, se vacía al adquirir y se adapta a mó
   await expect(page.locator(".want-quantity")).toHaveText("×2");
   await expect(
     page.getByRole("button", { name: "Añadir cartas", exact: true }),
-  ).toHaveCount(0);
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Añadir cartas", exact: true })
+    .click();
+  const picker = page.getByRole("dialog");
+  await picker
+    .getByRole("textbox", { name: "Buscar carta", exact: true })
+    .fill("E2E Spark");
+  await picker
+    .getByRole("button", { name: "Ver impresiones de E2E Spark", exact: true })
+    .click();
+  await picker
+    .getByRole("button", { name: "Elegir E2E Spark e2e red en", exact: true })
+    .click();
+  await picker
+    .getByRole("button", { name: "Añadir a Wants", exact: true })
+    .click();
+  await expect(
+    page.getByText("Añadida manualmente", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".want-entry")).toHaveCount(2);
   await page.screenshot({
     path: "test-results/wants-automatic.png",
     fullPage: true,
@@ -305,6 +323,19 @@ test("Wants automático sigue faltantes, se vacía al adquirir y se adapta a mó
   }
   await importFixture(csv);
   await page.reload();
+  await expect(page.locator(".want-entry")).toHaveCount(1);
+  await expect(
+    page.getByText("Añadida manualmente", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Aumentar E2E Spark", exact: true })
+    .click();
+  await expect(
+    page.getByRole("spinbutton", { name: /^Cantidad de E2E Spark/ }),
+  ).toHaveValue("2");
+  await page
+    .getByRole("button", { name: "Retirar E2E Spark", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", {
       name: "No quedan cartas por comprar",

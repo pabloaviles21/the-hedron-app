@@ -1,4 +1,5 @@
 export interface WantItem {
+  automatic?: boolean;
   id: string;
   card_id: string;
   printing_id: string | null;

@@ -111,20 +111,19 @@ def price(data, finish):
 
 def view(db, want):
     deck = db.get(Deck, want.source_deck_id) if want.source_deck_id else None
-    rows = (
-        shortages(db, deck)
-        if deck
-        else [
-            {
-                "id": e.id,
-                "card_id": e.card_id,
-                "printing_id": e.printing_id,
-                "finish": e.finish,
-                "quantity": e.quantity,
-            }
-            for e in db.scalars(select(WantEntry).where(WantEntry.list_id == want.id))
-        ]
-    )
+    rows = [
+        {
+            "id": e.id,
+            "card_id": e.card_id,
+            "printing_id": e.printing_id,
+            "finish": e.finish,
+            "quantity": e.quantity,
+            "automatic": False,
+        }
+        for e in db.scalars(select(WantEntry).where(WantEntry.list_id == want.id))
+    ]
+    if deck:
+        rows = [{**row, "automatic": True} for row in shortages(db, deck)] + rows
     items, known, unpriced, priced = [], Decimal("0"), 0, 0
     for row in rows:
         card, printing = (

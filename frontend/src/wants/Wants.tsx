@@ -303,15 +303,13 @@ function Detail({ id }: { id: string }) {
           <h1>{want.name}</h1>
         </div>
         <div className="want-actions">
-          {!want.automatic && (
-            <button
-              className="button"
-              disabled={busy}
-              onClick={() => setTextMode("import")}
-            >
-              Importar texto
-            </button>
-          )}
+          <button
+            className="button"
+            disabled={busy}
+            onClick={() => setTextMode("import")}
+          >
+            Importar texto
+          </button>
           <button
             className="button"
             disabled={busy}
@@ -319,25 +317,23 @@ function Detail({ id }: { id: string }) {
           >
             Exportar texto
           </button>
+          <button
+            className="button primary"
+            disabled={busy}
+            onClick={() => setAdding(true)}
+          >
+            <Plus size={15} />
+            Añadir cartas
+          </button>
           {!want.automatic && (
-            <>
-              <button
-                className="button primary"
-                disabled={busy}
-                onClick={() => setAdding(true)}
-              >
-                <Plus size={15} />
-                Añadir cartas
-              </button>
-              <button
-                className="button"
-                disabled={busy}
-                onClick={() => setEditing(true)}
-              >
-                <Pencil size={15} />
-                Editar nombre
-              </button>
-            </>
+            <button
+              className="button"
+              disabled={busy}
+              onClick={() => setEditing(true)}
+            >
+              <Pencil size={15} />
+              Editar nombre
+            </button>
           )}
           <button
             className="button"
@@ -397,7 +393,9 @@ function Detail({ id }: { id: string }) {
             {want.source_deck_name}
           </Link>{" "}
           y tu colección. Incluye comandante, principal y sideboard; excluye
-          básicas y maybeboard.
+          básicas y maybeboard. También puedes añadir cartas manualmente o
+          importar texto. Esas entradas se conservan hasta que las retires y se
+          suman a los faltantes.
           {want.source_archived ? " El mazo está archivado." : ""}
         </p>
       )}
@@ -430,7 +428,7 @@ function Detail({ id }: { id: string }) {
         </div>
         <div>
           <span>Impresiones</span>
-          <b>{want.items.length}</b>
+          <b>{new Set(want.items.map((e) => e.printing_id || e.card_id)).size}</b>
         </div>
         {want.partial && (
           <div>
@@ -461,11 +459,9 @@ function Detail({ id }: { id: string }) {
               ? "Ya posees las cartas necesarias, sin contar tierras básicas."
               : "Busca cartas del catálogo y elige la impresión que deseas."}
           </p>
-          {!want.automatic && (
-            <button className="button primary" onClick={() => setAdding(true)}>
-              Añadir cartas
-            </button>
-          )}
+          <button className="button primary" onClick={() => setAdding(true)}>
+            Añadir cartas
+          </button>
         </div>
       ) : (
         <div className="want-entries">
@@ -492,9 +488,16 @@ function Detail({ id }: { id: string }) {
                     {e.set_name} · #{e.number} · {labels[e.finish] || e.finish}
                   </small>
                   <small>Precio: {date(e.price_updated_at)}</small>
+                  {want.automatic && (
+                    <small>
+                      {e.automatic
+                        ? "Faltante del mazo"
+                        : "Añadida manualmente"}
+                    </small>
+                  )}
                 </span>
               </button>
-              {want.automatic ? (
+              {e.automatic ? (
                 <span className="want-quantity">×{e.quantity}</span>
               ) : (
                 <div className="want-quantity-controls">
@@ -546,7 +549,7 @@ function Detail({ id }: { id: string }) {
                 <small>/ carta</small>
               </span>
               <strong className="want-line-total">{money(e.total)}</strong>
-              {!want.automatic ? (
+              {!e.automatic ? (
                 <button
                   className="want-remove"
                   disabled={busy}

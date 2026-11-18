@@ -58,14 +58,14 @@ def export_text(id: str, db: DB):
 @router.post("/{id}/text/preview")
 async def preview_text(id: str, request: TextPreview, db: DB):
     async with write_lock:
-        wants.require_list(db, id, editable=True)
+        wants.require_list(db, id)
         return await want_text.preview(db, request.text)
 
 
 @router.post("/{id}/text/confirm")
 async def confirm_text(id: str, request: TextConfirm, db: DB):
     async with write_lock:
-        want = wants.require_list(db, id, request.revision, editable=True)
+        want = wants.require_list(db, id, request.revision)
         return want_text.confirm(db, want, request.entries)
 
 
@@ -127,7 +127,7 @@ async def remove(id: str, db: DB, revision: int = Query(ge=1)):
 @router.post("/{id}/entries")
 async def add_entry(id: str, request: AddEntry, db: DB):
     async with write_lock:
-        want = wants.require_list(db, id, request.revision, editable=True)
+        want = wants.require_list(db, id, request.revision)
         printing = db.get(Printing, request.printing_id)
         if not printing:
             raise HTTPException(404, "Selecciona una impresión del catálogo.")
@@ -165,7 +165,7 @@ async def add_entry(id: str, request: AddEntry, db: DB):
 @router.put("/{id}/entries/{entry_id}")
 async def quantity(id: str, entry_id: str, request: Quantity, db: DB):
     async with write_lock:
-        want = wants.require_list(db, id, request.revision, editable=True)
+        want = wants.require_list(db, id, request.revision)
         entry = db.get(WantEntry, entry_id)
         if not entry or entry.list_id != id:
             raise HTTPException(404, "Entrada no encontrada en esta lista.")
@@ -178,7 +178,7 @@ async def quantity(id: str, entry_id: str, request: Quantity, db: DB):
 @router.delete("/{id}/entries/{entry_id}")
 async def remove_entry(id: str, entry_id: str, db: DB, revision: int = Query(ge=1)):
     async with write_lock:
-        want = wants.require_list(db, id, revision, editable=True)
+        want = wants.require_list(db, id, revision)
         entry = db.get(WantEntry, entry_id)
         if not entry or entry.list_id != id:
             raise HTTPException(404, "Entrada no encontrada en esta lista.")
@@ -193,6 +193,15 @@ async def duplicate(id: str, db: DB, revision: int = Query(ge=1)):
     async with write_lock:
         original = wants.require_list(db, id, revision)
         value = wants.view(db, original)
+        # A computed shortage and a manual extra may share printing and finish.
+        merged = {}
+        for row in value["items"]:
+            key = (row["printing_id"], row["finish"])
+            if key in merged:
+                merged[key]["quantity"] += row["quantity"]
+            else:
+                merged[key] = dict(row)
+        value["items"] = list(merged.values())
         if any(e["quantity"] > 1000 or not e["printing_id"] for e in value["items"]):
             raise HTTPException(
                 422, "Revisa las cantidades e impresiones antes de copiar esta lista."

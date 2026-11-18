@@ -1,5 +1,11 @@
 # Validación del MVP v0.1
 
+## Compras manuales en Wants de mazos · 18 de noviembre de 2026
+
+- Las listas vinculadas aceptan altas del selector e importaciones de texto. Se almacenan como entradas manuales independientes de los faltantes calculados; cada fila indica su origen. Las manuales permiten editar cantidad y retirar, mientras los faltantes siguen protegidos y sincronizados con el mazo.
+- Las compras extra sobreviven a cambios del mazo, actualización de precios e importaciones de inventario; se suman al total aunque compartan impresión/acabado con un faltante. Duplicar una lista combina ambos orígenes por impresión/acabado y valida el máximo de 1000 antes de crearla. No hay migración adicional ni cambios de cantidades físicas.
+- 122 pruebas de backend, 31 de interfaz y los 3 recorridos Chromium de Wants superados; Ruff y compilación correctos. Regresiones de altas/importación en listas vinculadas, precios, duplicación con misma impresión, edición y retirada de manuales, protección de faltantes y persistencia tras actualizar mazo y CSV. Captura revisada
+
 ## Aplicar intercambios desde maybeboard · 18 de noviembre de 2026
 
 - Botón «Aplicar cambio» junto a la propuesta. Intercambia cantidades iguales entre maybeboard y la zona original de la salida, y guarda el enlace inverso en la nueva candidata. Cantidad seleccionable cuando hay varias copias, con combinación de pilas, conservación de copias restantes y límites de 1000.

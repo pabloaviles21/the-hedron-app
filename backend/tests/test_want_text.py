@@ -79,17 +79,23 @@ def test_plain_names_duplicate_lines_limits_and_invalid_finishes_are_reviewed(cl
     assert client.get(f"/api/wants/{w['id']}").json()["copies"] == 999
 
 
-def test_automatic_lists_export_but_reject_import(client):
+def test_automatic_lists_accept_manual_text_import_without_changing_shortages(client):
     d = save(client, create(client), [entry(qty=2)])
     id = d["want_list_id"]
     assert client.get(f"/api/wants/{id}/text").status_code == 200
-    assert (
-        client.post(f"/api/wants/{id}/text/preview", json={"text": "1 Sol Ring"}).status_code == 409
-    )
+    assert client.post(f"/api/wants/{id}/text/preview", json={"text": "1 Sol Ring"}).json()[
+        "can_confirm"
+    ]
     assert (
         client.post(
             f"/api/wants/{id}/text/confirm",
             json={"revision": 1, "entries": [{"printing_id": "p1", "quantity": 1}]},
         ).status_code
-        == 409
+        == 200
     )
+    result = client.get(f"/api/wants/{id}").json()
+    assert result["copies"] == 3
+    assert sorted((e["automatic"], e["quantity"]) for e in result["items"]) == [
+        (False, 1),
+        (True, 2),
+    ]

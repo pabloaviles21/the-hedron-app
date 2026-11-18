@@ -82,11 +82,11 @@ def test_automatic_wants_aggregate_zones_exclude_basics_and_maybeboard(client, c
     assert len(w["items"]) == 1 and w["items"][0]["card_id"] == "o1" and w["copies"] == 2
     assert w["total"] == 4
     assert (
-        client.post(
-            f"/api/wants/{w['id']}/entries",
-            json={"revision": w["revision"], "printing_id": "p1", "quantity": 1},
+        client.put(
+            f"/api/wants/{w['id']}/entries/{w['items'][0]['id']}",
+            json={"revision": w["revision"], "quantity": 1},
         ).status_code
-        == 409
+        == 404
     )
     assert client.delete(f"/api/wants/{w['id']}?revision={w['revision']}").status_code == 409
     d = save(client, d, [entry(qty=2)], name="Nuevo nombre")
@@ -96,6 +96,35 @@ def test_automatic_wants_aggregate_zones_exclude_basics_and_maybeboard(client, c
     )
     d = save(client, d, [entry(qty=5)])
     assert client.get("/api/wants").json()["items"][0]["id"] == w["id"]
+
+
+def test_manual_extras_in_linked_lists_persist_edit_and_duplicate_without_touching_deck(
+    client, csv_file
+):
+    import_csv(client, csv_file)
+    d = save(client, create(client), [entry(qty=5)])
+    w = client.get(f"/api/wants/{d['want_list_id']}").json()
+    w = add(client, w, "p1", 1)
+    assert w["automatic"] and w["copies"] == 3 and w["total"] == 6
+    assert sorted((e["automatic"], e["quantity"]) for e in w["items"]) == [(False, 1), (True, 2)]
+    copy = client.post(f"/api/wants/{w['id']}/duplicate?revision={w['revision']}").json()
+    assert len(copy["items"]) == 1 and copy["items"][0]["quantity"] == 3 and not copy["automatic"]
+    manual = next(e for e in w["items"] if not e["automatic"])
+    w = client.put(
+        f"/api/wants/{w['id']}/entries/{manual['id']}",
+        json={"revision": w["revision"], "quantity": 2},
+    ).json()
+    assert w["copies"] == 4
+    d = save(client, d, [entry(qty=2)], name="Nuevo")
+    import_csv(client, csv_file)
+    w = client.get(f"/api/wants/{w['id']}").json()
+    assert w["copies"] == 2 and len(w["items"]) == 1 and not w["items"][0]["automatic"]
+    assert w["name"] == "Faltantes · Nuevo"
+    assert client.get(f"/api/decks/{d['id']}").json()["main_count"] == 2
+    assert client.get("/api/stats").json()["copies"] == 8
+    assert client.delete(
+        f"/api/wants/{w['id']}/entries/{manual['id']}?revision={w['revision']}"
+    ).json()["empty"]
 
 
 def test_automatic_lists_follow_manual_additions_and_csv_replacement(client, csv_file):
