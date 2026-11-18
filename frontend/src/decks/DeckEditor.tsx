@@ -37,6 +37,7 @@ import CardDetailModal from "../components/CardDetailModal";
 import Filters from "../components/Filters";
 import { useDeckEditor } from "./useDeckEditor";
 import { commanderCanAdd } from "./catalogRules";
+import { replacementTarget, swapCards } from "./swapCards";
 import {
   zones,
   states,
@@ -102,6 +103,7 @@ function Editor({ id }: { id: string }) {
     [assign, setAssign] = useState(false),
     [versionsOpen, setVersionsOpen] = useState(false),
     [extraError, setExtraError] = useState(""),
+    [swapQuantities, setSwapQuantities] = useState<Record<string, number>>({}),
     [busy, setBusy] = useState(false),
     [hover, setHover] = useState<{
       card: DeckCard;
@@ -971,6 +973,18 @@ function Editor({ id }: { id: string }) {
                     {rows.map((entry) => {
                       const card = info.current[entry.card_id];
                       if (!card) return null;
+                      const outgoing =
+                        entry.zone === "maybe"
+                          ? replacementTarget(d, entry)
+                          : undefined;
+                      const swapQuantity = Math.max(
+                        1,
+                        Math.min(
+                          swapQuantities[entry.card_id] || 1,
+                          entry.quantity,
+                          outgoing?.quantity || 1,
+                        ),
+                      );
                       return (
                         <article
                           key={entry.card_id + "|" + entry.zone}
@@ -1114,53 +1128,109 @@ function Editor({ id }: { id: string }) {
                             </div>
                           </details>
                           {entry.zone === "maybe" && (
-                            <label
+                            <div
                               className="maybe-replacement"
                               onMouseEnter={unpreview}
                             >
-                              Sustituiría a
-                              <select
-                                aria-label={`Sustituir con ${card.name}`}
-                                value={entry.replacement_card_id || ""}
-                                onChange={(e) =>
-                                  model.edit((old) => ({
-                                    ...old,
-                                    entries: old.entries.map((row) =>
-                                      row === entry
-                                        ? {
-                                            ...row,
-                                            replacement_card_id:
-                                              e.target.value || null,
-                                          }
-                                        : row,
+                              <label>
+                                Sustituiría a
+                                <select
+                                  aria-label={`Sustituir con ${card.name}`}
+                                  value={entry.replacement_card_id || ""}
+                                  onChange={(e) =>
+                                    model.edit((old) => ({
+                                      ...old,
+                                      entries: old.entries.map((row) =>
+                                        row === entry
+                                          ? {
+                                              ...row,
+                                              replacement_card_id:
+                                                e.target.value || null,
+                                            }
+                                          : row,
+                                      ),
+                                    }))
+                                  }
+                                >
+                                  <option value="">Sin decidir</option>
+                                  {[
+                                    ...new Set(
+                                      d.entries
+                                        .filter(
+                                          (e) =>
+                                            e.zone !== "maybe" &&
+                                            e.card_id !== entry.card_id,
+                                        )
+                                        .map((e) => e.card_id),
                                     ),
-                                  }))
-                                }
-                              >
-                                <option value="">Sin decidir</option>
-                                {[
-                                  ...new Set(
-                                    d.entries
-                                      .filter(
-                                        (e) =>
-                                          e.zone !== "maybe" &&
-                                          e.card_id !== entry.card_id,
+                                  ]
+                                    .sort((a, b) =>
+                                      (
+                                        info.current[a]?.name || a
+                                      ).localeCompare(
+                                        info.current[b]?.name || b,
+                                      ),
+                                    )
+                                    .map((id) => (
+                                      <option key={id} value={id}>
+                                        {info.current[id]?.name || id}
+                                      </option>
+                                    ))}
+                                </select>
+                              </label>
+                              {outgoing && (
+                                <>
+                                  <small>{zones[outgoing.zone]}</small>
+                                  {Math.min(entry.quantity, outgoing.quantity) >
+                                    1 && (
+                                    <label>
+                                      Copias a intercambiar
+                                      <input
+                                        type="number"
+                                        min={1}
+                                        max={Math.min(
+                                          entry.quantity,
+                                          outgoing.quantity,
+                                        )}
+                                        aria-label={`Copias a intercambiar de ${card.name}`}
+                                        value={swapQuantity}
+                                        onChange={(e) =>
+                                          setSwapQuantities((old) => ({
+                                            ...old,
+                                            [entry.card_id]:
+                                              Number(e.target.value) || 1,
+                                          }))
+                                        }
+                                      />
+                                    </label>
+                                  )}
+                                  <button
+                                    className="button"
+                                    type="button"
+                                    aria-label={`Aplicar cambio de ${card.name}`}
+                                    disabled={
+                                      busy ||
+                                      !swapCards(d, entry.card_id, swapQuantity)
+                                    }
+                                    onClick={() =>
+                                      model.edit(
+                                        (old) =>
+                                          swapCards(
+                                            old,
+                                            entry.card_id,
+                                            swapQuantity,
+                                          ) || old,
                                       )
-                                      .map((e) => e.card_id),
-                                  ),
-                                ]
-                                  .sort((a, b) =>
-                                    (info.current[a]?.name || a).localeCompare(
-                                      info.current[b]?.name || b,
-                                    ),
-                                  )
-                                  .map((id) => (
-                                    <option key={id} value={id}>
-                                      {info.current[id]?.name || id}
-                                    </option>
-                                  ))}
-                              </select>
-                            </label>
+                                    }
+                                  >
+                                    Aplicar cambio
+                                    {swapQuantity > 1
+                                      ? ` · ${swapQuantity} copias`
+                                      : ""}
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           )}
                         </article>
                       );

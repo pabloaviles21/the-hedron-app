@@ -809,7 +809,10 @@
   height: 225px;
 }
 .deck-stack-entry:has(> .maybe-replacement):not(:last-child) {
-  height: 112px;
+  height: 176px;
+}
+.deck-stack-entry:has(.maybe-replacement input) {
+  min-height: 240px;
 }
 .maybe-replacement {
   position: absolute;
@@ -830,8 +833,26 @@
   padding: 5px;
   font-size: 11px;
 }
+.maybe-replacement label {
+  margin: 0 0 5px;
+  font-size: 10px;
+}
+.maybe-replacement button {
+  width: 100%;
+  padding: 6px;
+  font-size: 10px;
+  margin-top: 5px;
+}
+.maybe-replacement input {
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  padding: 4px;
+  font-size: 11px;
+}
 .compact .deck-stack-entry:has(> .maybe-replacement) {
   height: auto;
+  min-height: 42px;
 }
 .compact .maybe-replacement {
   position: static;

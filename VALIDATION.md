@@ -1,5 +1,11 @@
 # Validación del MVP v0.1
 
+## Aplicar intercambios desde maybeboard · 18 de noviembre de 2026
+
+- Botón «Aplicar cambio» junto a la propuesta. Intercambia cantidades iguales entre maybeboard y la zona original de la salida, y guarda el enlace inverso en la nueva candidata. Cantidad seleccionable cuando hay varias copias, con combinación de pilas, conservación de copias restantes y límites de 1000.
+- Operación sobre una sola edición del borrador, con autoguardado transaccional existente, deshacer/rehacer y persistencia tras recargar. Conserva los atributos de cartas y las preferencias de pilas existentes. No cambia inventario ni inventa reservas físicas.
+- 31 pruebas de interfaz y 20 recorridos Chromium superados; compilación correcta. Regresiones de inversión, inmutabilidad, intercambio parcial, destino existente, zonas sideboard/comandante y límites. Recorrido de intercambio, enlace inverso, recarga, vuelta al mazo original, deshacer/rehacer y comprobación del inventario superado; captura revisada.
+
 ## Propuestas de sustitución en maybeboard · 18 de noviembre de 2026
 
 - Campo opcional «Sustituiría a» por candidata, con cartas actuales de comandante/principal/sideboard sin repetir nombres por zonas. Es una propuesta y no ejecuta intercambios ni asignaciones físicas.
