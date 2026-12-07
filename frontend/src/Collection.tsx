@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Layers3,
   Star,
+  Download,
 } from "lucide-react";
 import { api } from "./api";
 import type { CollectionResult, FilterOptions } from "./types";
@@ -19,6 +20,8 @@ import Filters from "./components/Filters";
 import AddCollectionCards from "./components/AddCollectionCards";
 export default function Collection() {
   const [adding, setAdding] = useState(false),
+    [exporting, setExporting] = useState(false),
+    [exportError, setExportError] = useState(""),
     [additionNotice, setAdditionNotice] = useState("");
   const [params, setParams] = useSearchParams(),
     [showFilters, setShowFilters] = useState(() => window.innerWidth > 900),
@@ -64,6 +67,31 @@ export default function Collection() {
     return () => clearTimeout(timer);
   }, [search]);
   const selectedIndex = data?.items.findIndex((c) => c.id === selected) ?? -1;
+  async function exportCollection() {
+    setExporting(true);
+    setExportError("");
+    try {
+      const response = await fetch("/api/collection/export");
+      if (!response.ok)
+        throw new Error(
+          "No se pudo exportar la colección. Inténtalo de nuevo.",
+        );
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "the-hedron-coleccion.csv";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      setExportError(
+        e instanceof TypeError
+          ? "No se pudo conectar con The Hedron para exportar la colección."
+          : (e as Error).message,
+      );
+    } finally {
+      setExporting(false);
+    }
+  }
   const filters = [...params.entries()].filter(
     ([k]) => !["page", "sort", "page_size"].includes(k),
   );
@@ -78,6 +106,15 @@ export default function Collection() {
           <p>Cada carta tiene una historia. Encuentra la siguiente.</p>
         </div>
         <div className="collection-actions">
+          <button
+            className="button"
+            disabled={exporting}
+            title="Exporta toda la colección, sin aplicar los filtros de la vista"
+            onClick={() => void exportCollection()}
+          >
+            <Download size={17} />{" "}
+            {exporting ? "Exportando…" : "Exportar CSV completo"}
+          </button>
           <button className="button primary" onClick={() => setAdding(true)}>
             <Plus size={17} /> Añadir cartas
           </button>
@@ -86,6 +123,11 @@ export default function Collection() {
           </Link>
         </div>
       </header>
+      {exportError && (
+        <p className="error" role="alert">
+          {exportError}
+        </p>
+      )}
       {additionNotice && (
         <p className="success" role="status">
           {additionNotice}

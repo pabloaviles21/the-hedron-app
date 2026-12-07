@@ -150,6 +150,26 @@ test("importación real, grid, filtros, modal, persistencia e idempotencia", asy
   expect(errors).toEqual([]);
 });
 
+test("CSV completo se descarga aunque la vista esté filtrada", async ({
+  page,
+  request,
+}) => {
+  const expected = await request.get("/api/collection/export");
+  expect(expected.ok()).toBe(true);
+  await page.goto("/collection?q=NoExisteExportFixture");
+  const download = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Exportar CSV completo", exact: true })
+    .click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("the-hedron-coleccion.csv");
+  const stream = await file.createReadStream();
+  const chunks = [];
+  for await (const chunk of stream!) chunks.push(chunk);
+  expect(Buffer.concat(chunks).equals(await expected.body())).toBe(true);
+  expect(Buffer.concat(chunks).toString("utf8")).toContain("Sol Ring");
+});
+
 test("inicio, importación y ajustes en escritorio y móvil", async ({
   page,
 }) => {

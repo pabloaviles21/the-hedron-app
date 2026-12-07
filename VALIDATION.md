@@ -1,5 +1,11 @@
 # Validación del MVP v0.1
 
+## CSV completo de colección · 7 de diciembre de 2026
+
+- Botón «Exportar CSV completo» en Mi colección y descarga `the-hedron-coleccion.csv` desde `GET /api/collection/export`. Exporta todo el stock positivo, incluidas altas manuales y todas las carpetas, sin aplicar filtros ni paginación ni consultar Scryfall.
+- Datos físicos actuales e impresión, cantidad manual informativa y campos adicionales originales conservados. UTF-8 con BOM, separador `;`, cabecera incluso con colección vacía y escapado de campos con comillas, separadores y saltos de línea. La descarga no modifica inventario y los CSV se pueden analizar con el importador existente.
+- Dos pruebas de backend específicas, 31 de interfaz y los 5 recorridos Chromium de colección superados; Ruff y compilación correctos. Regresiones de totalidad con filtros activos, datos manuales, campos adicionales, caracteres especiales, compatibilidad de lectura y exclusión de registros históricos con cantidad cero.
+
 ## Compras manuales en Wants de mazos · 18 de noviembre de 2026
 
 - Las listas vinculadas aceptan altas del selector e importaciones de texto. Se almacenan como entradas manuales independientes de los faltantes calculados; cada fila indica su origen. Las manuales permiten editar cantidad y retirar, mientras los faltantes siguen protegidos y sincronizados con el mazo.

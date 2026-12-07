@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session as DBSession
@@ -119,6 +119,20 @@ def health(db: DBDep):
 @app.get("/api/collection", response_model=CollectionResult)
 def get_collection(db: DBDep, filters: Annotated[Filters, Query()]):
     return collection(db, filters)
+
+
+@app.get("/api/collection/export")
+def export_collection(db: DBDep):
+    from backend.services.collection_export import export_csv
+
+    return Response(
+        export_csv(db),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="the-hedron-coleccion.csv"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @app.get("/api/cards/{oracle_id}")
