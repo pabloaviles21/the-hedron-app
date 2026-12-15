@@ -1,6 +1,18 @@
-# The Hedron · MVP v0.1
+# The Hedron
 
-Explorador local de tu colección de Magic: The Gathering. ManaBox es la fuente del inventario físico; Scryfall aporta las impresiones, imágenes, texto Oracle, legalidades y precios en euros. La aplicación arranca vacía y no carga datos de demostración.
+<img src="frontend/public/hedron.svg" alt="" width="72">
+
+Proyecto personal para gestionar una colección física de **Magic: The Gathering** desde el navegador. Importa tu inventario de ManaBox, monta mazos con las cartas que tienes y consulta qué impresiones te faltan.
+
+- **Colección.** Importa y exporta CSV, filtra por impresión, idioma y acabado, y registra altas y retiradas manuales.
+- **Mazos.** Crea listas para ocho formatos, analiza su composición y reserva las copias físicas que vas a usar. [Manual de mazos](DECKS.md)
+- **Wants.** Reúne tus próximas compras y calcula el coste estimado de las cartas que faltan para completar un mazo. [Manual de Wants](WANTS.md)
+
+La aplicación se ejecuta en tu ordenador. SQLite guarda el inventario, las preferencias y los mazos. Scryfall aporta las imágenes, los metadatos y los precios orientativos en euros.
+
+[Instalación en Windows](#requisitos-e-instalación-en-windows) · [Copias de seguridad](BACKUPS.md) · [Validación](VALIDATION.md)
+
+## Funciones
 
 **Mis mazos** permite crear e importar listas de ocho formatos, editarlas en vistas horizontal y vertical, analizar su construcción y reservar copias físicas sin alterar el inventario. Incluye autoguardado, deshacer/rehacer, instantáneas y detección de conflictos tras reimportar ManaBox. Consulta el [manual de mazos](DECKS.md) para los flujos, reglas y límites de la validación.
 
